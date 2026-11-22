@@ -185,6 +185,97 @@
         "orientation": "auto",
         "textMode": "auto"
       }
+     },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "SKLD00: цели скрейпа",
+      "description": "Три джобы узла: node, smartctl, zfs. Пока собирает victoriametrics1 сам, агент на узле — в 15.4.",
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "gridPos": { "h": 7, "w": 6, "x": 0, "y": 20 },
+      "targets": [
+        { "refId": "A", "expr": "sum(up{\"host\":\"SKLD00\"})", "legendFormat": "отвечают" },
+        { "refId": "B", "expr": "count(up{\"host\":\"SKLD00\"})", "legendFormat": "всего" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 3 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "SKLD00: пул tank",
+      "description": "node_zfs_zpool_state от node_exporter: 1 - все vdev ONLINE.",
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "gridPos": { "h": 7, "w": 6, "x": 6, "y": 20 },
+      "targets": [
+        { "refId": "A", "expr": "node_zfs_zpool_state{\"zpool\":\"tank\",\"state\":\"online\"}", "legendFormat": "online" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "SKLD00: ARC ZFS",
+      "description": "Размер ARC в байтах (node_zfs_arc_size).",
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 20 },
+      "targets": [
+        { "refId": "A", "expr": "node_zfs_arc_size{\"host\":\"SKLD00\"}", "legendFormat": "ARC" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "single", "sort": "none" }
+      }
     }
   ]
 }
