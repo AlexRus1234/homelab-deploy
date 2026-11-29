@@ -44,6 +44,7 @@
 | 15 | [`15_PBS_сервер.md`](docs/Настройка/15_PBS_сервер.md) | PBS в LXC: datastore на SMB, GC/prune, бэкап самого PBS |
 | 16 | [`16_Matrix_мост_Telegram.md`](docs/Настройка/16_Matrix_мост_Telegram.md) | Мост Matrix↔Telegram (`mautrix-telegram`, Go): appservice, puppet-логины, база, обновление |
 | 17 | [`17_Jellyfin_медиасервер.md`](docs/Настройка/17_Jellyfin_медиасервер.md) | Jellyfin в LXC на YADR00: проброс iGPU (idmap), QSV-транскод, шара с медиатекой — **временно, вне GitOps** |
+| 18 | [`18_VPS_ntfy_Gatus.md`](docs/Настройка/18_VPS_ntfy_Gatus.md) | VPS: ntfy (канал в телефон) и Gatus (детектор молчания дома) — свои образы из реестра, pull через Tailscale |
 
 ## Проверки контура перед пушем
 
@@ -128,6 +129,8 @@ homelab-deploy/
 │   │   ├── 14_SFTPGo_облако.md
 │   │   ├── 15_PBS_сервер.md
 │   │   ├── 16_Matrix_мост_Telegram.md
+│   │   ├── 17_Jellyfin_медиасервер.md
+│   │   ├── 18_VPS_ntfy_Gatus.md
 │   │   │
 │   │   └── контейнеры/
 │   │       ├── element-web/
@@ -176,16 +179,22 @@ homelab-deploy/
     │               └── .keep
     │
     ├── yadr01/
-    │   └── panelka/
+    │   ├── panelka/
+    │   │   ├── sync-state.sh
+    │   │   ├── quadlets/
+    │   │   │   ├── 01-nora.container
+    │   │   │   └── 02-khrazhevnik.container
+    │   │   └── app-configs/
+    │   │       ├── nora/
+    │   │       │   └── nora.env.example
+    │   │       └── khrazhevnik/
+    │   │           └── khrazhevnik.env.example
+    │   │
+    │   └── smotrilnya/            # ВМ мониторинга: Grafana, vmagent, vmalert, blackbox, alertmanager
+    │       ├── README.md
     │       ├── sync-state.sh
-    │       ├── quadlets/
-    │       │   ├── 01-nora.container
-    │       │   └── 02-khrazhevnik.container
-    │       └── app-configs/
-    │           ├── nora/
-    │           │   └── nora.env.example
-    │           └── khrazhevnik/
-    │               └── khrazhevnik.env.example
+    │       ├── quadlets/          # пять контейнеров + apps.network (порты 10000–10004)
+    │       └── app-configs/       # provisioning Grafana, scrape, правила, конфиги хоста (node/)
     │
     └── skld00/                    # bare-metal узел: Incus-склад образов + инстансы
         ├── README.md              # роль узла: склад и GitOps-агент
@@ -198,17 +207,27 @@ homelab-deploy/
         │   └── lxc-update.timer   # окно 02:00–03:00 (случайный сдвиг внутри часа)
         ├── tests/                 # харнессы на заглушках: узла не требуют (см. tests/README.md)
         │   ├── harness-lib.sh
+        │   ├── node-test.sh       # конфиги узла: apply.sh, localhost-адреса, агент
+        │   ├── deploy-test.sh     # content_file и переименование декларации
         │   ├── networks-test.sh
         │   ├── teardown-test.sh
         │   ├── update-test.sh
         │   ├── reconcile-test.sh
         │   └── remove-test.sh
+        ├── node/                  # конфиги узла (не инстансов): файл на папку
+        │   ├── exporters/         # node/smartctl/zfs — слушают 127.0.0.1
+        │   ├── vmagent/           # агент узла: ARGS + скрейп-конфиг (пушит в victoriametrics1)
+        │   ├── vector/            # журнал узла → VictoriaLogs
+        │   ├── apply.sh           # раскладка конфигов узла, запускается до reconcile.sh
+        │   └── README.md
         ├── networks/
         │   └── observ0.yaml       # приватная сеть узла 172.26.50.0/24 под служебный трафик
         └── services/
             ├── README.md          # формат деклараций инстансов
             ├── victorialogs1.yaml           # VictoriaLogs  (:9428)
-            └── victoriametrics1.yaml           # VictoriaMetrics (:8428)
+            ├── victoriametrics1.yaml        # VictoriaMetrics (:8428)
+            └── victoriametrics1/
+                └── victoriametrics-loc.conf # ARGS юнита (пустой: склад только принимает)
 │
 └── tools/
     ├── tg-deny                            # список запретов моста: add/del/list (гайд 16)

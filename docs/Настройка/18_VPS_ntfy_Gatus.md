@@ -1,0 +1,194 @@
+# 18 — VPS: ntfy и Gatus (сторож вне дома)
+
+> **Где:** арендованный VPS (Debian), Docker + нативный Caddy (гайд 12).
+> **Зачем:** всё, что мы построили в 15.3–15.4, живёт в доме. Когда дом замолкает, сказать об этом
+> должен кто-то снаружи. Здесь два внешних сервиса: **ntfy** — канал в телефон, **Gatus** — детектор
+> молчания дома (heartbeat: ждёт пуш от ВМ `smotrilnya` и звонит, если пуш не пришёл).
+> **Что не здесь:** сам heartbeat-таймер живёт на ВМ `smotrilnya` (ТЗ 4.5), здесь только приёмник.
+> **Образы — свои:** собраны в `container-build` (`build/ntfy`, `build/gatus`) и лежат в реестре
+> `git.yadr00.internal`. Апстримные `docker.io/*` на VPS не используются: цепочка та же, что у лабы,
+> отступлением остаётся только Docker вместо пакетов.
+
+## 0. Что должно быть до начала
+
+| Что | Проверка |
+| :--- | :--- |
+| Образы в реестре | `build/ntfy:v2.38.3`, `build/gatus:v5.38.0` (теги — `latest` + версия) |
+| Docker и compose-плагин | `docker --version`, `docker compose version` |
+| Маршрут в лабу (Tailscale/Headscale) | `ping -c1 172.20.5.3` — реестр в Caddy LXC на `yadr00` |
+| Имена и A-записи | `ntfy.<домен>`, `gatus.<домен>` (имена назначает владелец) |
+
+Реестр отдаёт **анонимный pull** (Forgejo выдаёт токен без кредов) — `docker login` не нужен.
+Обратная сторона: кто дотянется до реестра, тот и заберёт образы; поэтому вход в лабу — только
+через Tailscale, публичного маршрута к реестру нет.
+
+## 1. DNS до реестра
+
+`git.yadr00.internal` внутри лабы — это `172.20.5.3` (Caddy перед Forgejo). На VPS надёжнее
+зафиксировать адрес, чем зависеть от split-DNS:
+
+```sh
+echo "172.20.5.3 git.yadr00.internal" | sudo tee -a /etc/hosts
+```
+
+## 2. Корень Step-CA в доверие Docker
+
+Без него pull падает с `x509: certificate signed by unknown authority`:
+
+```sh
+R=172.20.0.1:9000
+curl -k "$R/roots.pem" -o /tmp/step-ca.crt
+sudo install -m 0644 /tmp/step-ca.crt /usr/local/share/ca-certificates/step-ca.crt
+sudo update-ca-certificates
+sudo systemctl restart docker
+```
+
+Проверка: `docker pull git.yadr00.internal/build/gatus:v5.38.0` — образ тянется без `login`.
+
+## 3. ntfy — канал в телефон
+
+```sh
+sudo install -d -o 10001 -g 10001 -m 0750 /opt/ntfy/data
+```
+
+`/opt/ntfy/docker-compose.yml`:
+
+```yaml
+services:
+  ntfy:
+    image: git.yadr00.internal/build/ntfy:v2.38.3
+    container_name: ntfy
+    restart: unless-stopped
+    command: serve
+    environment:
+      NTFY_BASE_URL: https://ntfy.<домен>          # иначе ссылки в уведомлениях врут
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_AUTH_FILE: /var/lib/ntfy/auth.db        # без него не работают user add / token add
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_BEHIND_PROXY: "true"                    # IP из X-Forwarded-For (его ставит Caddy)
+      NTFY_ENABLE_LOGIN: "true"
+    ports:
+      - "127.0.0.1:2586:2586"                      # внутри образ слушает 2586, не 80
+    volumes:
+      - ./data:/var/lib/ntfy
+```
+
+```sh
+cd /opt/ntfy && docker compose up -d
+docker compose exec ntfy ntfy user add --role=admin <имя-админа>
+docker compose exec ntfy ntfy token add <имя-админа>      # два токена: публикация и телефон
+```
+
+## 4. Gatus — детектор молчания
+
+```sh
+sudo install -d -m 0755 /opt/gatus/config
+```
+
+`/opt/gatus/docker-compose.yml`:
+
+```yaml
+services:
+  gatus:
+    image: git.yadr00.internal/build/gatus:v5.38.0
+    container_name: gatus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"        # PORT он игнорирует, слушает 8080
+    volumes:
+      - ./config:/config:ro
+```
+
+`/opt/gatus/config/config.yaml` — **обязателен хотя бы один обычный эндпоинт** (иначе контейнер
+падает в панику `configuration should contain at least one endpoint or suite`):
+
+```yaml
+alerting:
+  ntfy:
+    url: "https://ntfy.<домен>"
+    topic: "alerts"
+    token: "<токен публикации из ntfy>"
+    priority: 5
+    default-alert:
+      enabled: true
+      failure-threshold: 1
+      success-threshold: 1
+      send-on-resolved: true
+endpoints:
+  - name: ntfy-health
+    group: vps
+    url: "http://127.0.0.1:2586/v1/health"
+    interval: 30s
+    conditions:
+      - "[STATUS] == 200"
+external-endpoints:
+  - name: brain
+    group: lab
+    token: "<openssl rand -hex 32>"      # им подписывается пуш с ВМ smotrilnya
+    heartbeat:
+      interval: 1m
+      grace-period: 3m
+    alerts:
+      - type: ntfy
+```
+
+```sh
+cd /opt/gatus && docker compose up -d
+```
+
+## 5. Caddy
+
+```
+ntfy.<домен> {
+    reverse_proxy 127.0.0.1:2586
+}
+gatus.<домен> {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+```sh
+sudo nano /etc/caddy/Caddyfile && sudo systemctl reload caddy
+```
+
+Caddy сам выставляет `X-Forwarded-For` и `X-Forwarded-Proto` — этого достаточно и ntfy
+(`behind-proxy`), и Gatus.
+
+## 6. Приёмка
+
+| Что | Как | Ожидаемо |
+| :--- | :--- | :--- |
+| ntfy жив | `curl -s 127.0.0.1:2586/v1/health` | `{"healthy":true,"role":"active"}` |
+| авторизация включена | публикация без токена / с токеном | `403` / `200` |
+| телефон видит топик | `ntfy subscribe` в приложении + публикация с токеном | уведомление на телефоне |
+| Gatus жив | `curl -s 127.0.0.1:8080/health` | `200` |
+| пуш принят | `curl -X POST -H "Authorization: Bearer <token>" '127.0.0.1:8080/api/v1/endpoints/lab_brain/external?success=true'` | `200` (неверный токен → `401`, GET → `405`) |
+| молчание ловится | остановить heartbeat на ВМ и подождать 3 мин | push в телефон; после возобновления — «resolved» |
+| внешний вход | `curl -s https://ntfy.<домен>/v1/health` | `200` через Caddy |
+
+## 7. Грабли (все проверены на собранных образах)
+
+- **Владелец каталога.** Оба образа работают от `uid/gid 10001` (`nonroot`). Rootful Docker не
+  меняет владельца bind-mount'а: без `install -d -o 10001` ntfy не создаст `auth.db` и молча
+  останется без авторизации. Для Gatus при `storage: memory` том не нужен вовсе.
+- **Порты внутри образов не те, что «по привычке».** ntfy слушает **2586** (не 80), Gatus — **8080**
+  и переменную `PORT` игнорирует. Маппинг `2586:80` (как в старых примерах ntfy) даст мёртвый сервис.
+- **Gatus без обычного эндпоинта не стартует** — паника на валидации конфига. Один эндпоинт
+  (`ntfy-health`) закрывает и это требование, и даёт самоконтроль VPS-стороны.
+- **Heartbeat — только `POST`.** `GET` на эндпоинт отдаёт `405`, неверный токен — `401`.
+- **`:Z`/`:z` не нужны.** На Debian нет SELinux; опции из podman-примеров здесь лишние.
+- **Реестр анонимный.** Pull без логина; это удобно, но означает, что образы читает любой, кто
+  дотянулся до `172.20.5.3` — вход в лабу держится на Tailscale, не на реестре.
+
+## 8. Что осталось за кадром (решения владельца)
+
+- **Кто сторожит сторожа.** Если умрёт сам Gatus, пуш с ВМ будет уходить в никуда. Дешёвое лечение
+  живёт на стороне ВМ (эскалация в ntfy мимо Gatus при неудачном пуше) — см. ТЗ 4.5. Если умрёт
+  **весь VPS**, не поможет ничего из этой пары: нужен третий домен (хостинговый ntfy.sh, чужой
+  сервер или проверка с телефона).
+- **Ежедневное «жив».** Раз в сутки VPS может сам писать в ntfy «сторож на посту» — тогда смерть
+  сторожа видна по отсутствию сообщения, а не по тревоге. Пока не включено.
+- **Хранение в Gatus.** Сейчас `memory` — после перезапуска Gatus пропуск не вспомнит. Если нужно,
+  чтобы помнил (`storage: sqlite` + том `/data` от uid 10001), это отдельная правка: проверить на
+  репетиции, что после `docker restart` он сразу ругается на пропущенный heartbeat.
+- **Сроки хранения в ntfy** (cache) и ограничения по размеру вложений не настраивались.
