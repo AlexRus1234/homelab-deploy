@@ -121,21 +121,25 @@ create_instance() { # имя, файл-декларация, датасет, м�
     local name="$1" f="$2" ds="$3" marker="$4" hc="$5" unit="$6" user="$7" uid out err
     LAST_ERROR=""
     if ! out=$(incus-loc create "$BASE_ALIAS" "$name" < "$f" 2>&1); then
-        err=$(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -1)
+        err=$(pick_err "$out")
         log "ОШИБКА: create не удался: $err"
         LAST_ERROR="create: $err"
         return 1
     fi
     if ! out=$(incus-loc start "$name" 2>&1); then
-        err=$(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -1)
+        err=$(pick_err "$out")
         log "ОШИБКА: start не удался: $err"
         LAST_ERROR="start: $err"
         # Улики: откат снесёт этот инстанс, и incus info --show-log после него уже ничего не покажет.
-        # Журнал складываем в файл рядом с отчётом — его читают с узла, без root и без похода в Forgejo.
+        # В файл идёт ВЕСЬ ответ start (последняя строка — только подсказка «Try incus info --show-log»,
+        # а настоящая ошибка выше), плюс журнал инстанса, если LXC успел его создать.
         local evidence="${STATE_DIR}/failed-${name}.log"
-        { echo "# инстанс $name не стартовал: $err"
+        { echo "# инстанс $name не стартовал"
           echo "# снято $(date '+%F %T') перед откатом; инстанса уже нет"
-          incus-loc info --show-log "$name" 2>&1 | tail -25
+          echo "--- ответ incus-loc start (полностью):"
+          printf '%s\n' "$out" | sed 's/^/    /'
+          echo "--- incus-loc info --show-log:"
+          incus-loc info --show-log "$name" 2>&1 | tail -40
         } > "$evidence" 2>/dev/null \
             && log "    журнал инстанса сохранён: $evidence (инстанс будет снесён откатом)" \
             || log "    ВНИМАНИЕ: не смог сохранить журнал в $evidence"

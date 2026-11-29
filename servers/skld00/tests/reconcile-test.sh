@@ -59,7 +59,12 @@ case "$1" in
   create) [ -n "${INCUS_CREATE_FAIL:-}" ] && { echo "Error: Image \"leap16-base\" not found" >&2; exit 1; }; exit 0 ;;
   start) if [ -n "${INCUS_START_FAIL:-}" ]; then
            n=$(cat "$W/startcalls" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$W/startcalls"
-           if [ "$n" -le 1 ]; then echo "Error: Failed to run: start failed" >&2; exit 1; fi
+           if [ "$n" -le 1 ]; then
+             # как настоящий incus: причина, а последней строкой — бесполезная подсказка
+             echo "Error: Failed to run: start failed" >&2
+             echo "Try \`incus info --show-log $2\` for more info" >&2
+             exit 1
+           fi
          fi; exit 0 ;;
   *) exit 0 ;;
 esac
@@ -224,10 +229,12 @@ stage; rm -f "$S/state/failed-victorialogs1.log"
 INCUS_START_FAIL=1 bash "$R" > "$W/out" 2>&1; rc7v=$?
 grep -E "start не удался|журнал инстанса сохранён|откат" "$W/out" | sed 's/^/    /'
 check "7в: код возврата не 0"                  "1"   "$rc7v"
-has   "7в: причина в отчёте — start"           "откат выполнен; причина: start:" "$S/state/status"
+has   "7в: причина в отчёте — start"           "откат выполнен; причина: start: Error: Failed to run" "$S/state/status"
+nothas "7в: в отчёте НЕТ подсказки «Try…»"     "Try" "$S/state/status"
 check "7в: файл улик создан"                   "yes" "$([ -s "$S/state/failed-victorialogs1.log" ] && echo yes || echo no)"
+has   "7в: в файле — весь ответ start"         "ответ incus-loc start (полностью)" "$S/state/failed-victorialogs1.log"
+has   "7в: в файле — и подсказка incus"        "Try" "$S/state/failed-victorialogs1.log"
 has   "7в: в файле — журнал lxc"               "No security context received" "$S/state/failed-victorialogs1.log"
-has   "7в: в файле — строка ошибки старта"     "ERROR    start - Failed to run" "$S/state/failed-victorialogs1.log"
 has   "7в: путь к файлу назван в логе деплоя"  "failed-victorialogs1.log"  "$W/out"
 has   "7в: откат выполнен (старый поднят)"     "откат успешен"             "$W/out"
 

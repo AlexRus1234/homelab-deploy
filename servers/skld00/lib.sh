@@ -128,6 +128,17 @@ proj_rest() {
 
 declared() { proj_scalars "$1" | awk -F= -v k="$2" '$1 == k { print substr($0, length(k) + 2); exit }'; }
 
+# --- строка-причина из ответа команды ------------------------------------------
+# Берём не последнюю строку, а первую с признаком ошибки: incus в конце печатает подсказку
+# «Try `incus info --show-log <имя>` for more info», и она заслоняла настоящую причину —
+# в отчёте оставалась бесполезная подсказка вместо текста ошибки.
+pick_err() {
+    local line
+    line=$(printf '%s\n' "$1" | grep -Eim1 'error|failed|invalid|cannot|denied|not found|already in use')
+    [ -n "$line" ] || line=$(printf '%s\n' "$1" | grep -v '^[[:space:]]*$' | tail -1)
+    printf '%s' "$line" | sed 's/^[[:space:]]*//'
+}
+
 # --- вынесенные файлы декларации (content_file) --------------------------------
 # Инлайн `content: |` не всегда удобен: конфиг живёт своей жизнью (например аргументы юнита у
 # victoriametrics1). Тогда в write_files пишется ссылка на файл рядом с декларацией:
