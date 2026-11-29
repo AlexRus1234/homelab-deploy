@@ -227,3 +227,17 @@ Caddy сам выставляет `X-Forwarded-For` и `X-Forwarded-Proto` — �
   чтобы помнил (`storage: sqlite` + том `/data` от uid 10001), это отдельная правка: проверить на
   репетиции, что после `docker restart` он сразу ругается на пропущенный heartbeat.
 - **Сроки хранения в ntfy** (cache) и ограничения по размеру вложений не настраивались.
+
+## 9. Журнал прогона на живом VPS (29.11.2026)
+
+- **Корень Step-CA.** Первый заход дал 48 байт: `400 Client sent an HTTP request to an HTTPS
+  server` — URL был без схемы, curl пошёл по http. После `--proto-default https` — 619 байт,
+  отпечаток `99:2F:46:90:…:45:BF`, `update-ca-certificates` → `1 added`; `Verify return code: 0 (ok)`.
+- **Образы.** `docker pull` обоих — анонимно, без `login`. Digest Gatus
+  `sha256:e5ec4b530e7d37cbca621f2bea129518a33f5bf2d1040b909d8e6e59b7802318` совпал с тем, что
+  тестировался локально до отправки на VPS.
+- **Порт.** `127.0.0.1:8080` занят на хосте → публикация `failed to bind host port … address already
+  in use`. Gatus переехал на `127.0.0.1:18080` (внутри контейнера по-прежнему 8080), `/health` → 200.
+- **Сеть.** `extra_hosts: host.docker.internal` проверку здоровья ntfy не спас: таймаут, потому что
+  ntfy опубликован только на `127.0.0.1:2586`. После `docker network create lab-vps` и
+  `networks: [lab-vps]` у обоих сервисов: `status 200, hostname ntfy, success true`.
