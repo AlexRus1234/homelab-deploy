@@ -224,13 +224,13 @@ sudo ./reconcile.sh --up     # поднять из деклараций: сет�
 ## Вынесенные файлы декларации (`content_file`)
 
 Блочный `content: |` удобен для трёх строк, но конфиг сервиса часто живёт своей жизнью —
-например скрейп-конфиг `victoriametrics1`. Тогда рядом с декларацией заводится папка с её
+например аргументы юнита у `victoriametrics1`. Тогда рядом с декларацией заводится папка с её
 именем, а в `write_files` пишется ссылка:
 
 ```yaml
-      - path: /etc/victoriametrics-loc/scrape.yml
+      - path: /etc/victoriametrics-loc/victoriametrics-loc.conf
         permissions: '0644'
-        content_file: victoriametrics1/scrape.yml     # путь относительно каталога декларации
+        content_file: victoriametrics1/victoriametrics-loc.conf     # путь относительно каталога декларации
 ```
 
 Разворот делается **до** подсчёта проекций и до `incus create`: правка вынесенного файла меняет
@@ -242,8 +242,8 @@ sudo ./reconcile.sh --up     # поднять из деклараций: сет�
 
 | Что | Где | Куда смотрит |
 | :--- | :--- | :--- |
-| Источники метрик | `node_exporter-loc`, `smartctl_exporter-loc`, `zfs_exporter-loc` на узле | слушают **только** `172.26.50.1` — адрес бриджа `observ0`; в LAN их не видно |
-| Сбор метрик | `victoriametrics1` | тянет три таргета статикой: `services/victoriametrics1/scrape.yml` |
+| Источники метрик | `node_exporter-loc`, `smartctl_exporter-loc`, `zfs_exporter-loc` на узле | слушают **только** `127.0.0.1`; их скребёт `vmagent-loc` на том же узле, в LAN не видно ни одного порта метрик |
+| Сбор метрик | `vmagent-loc` на узле | скребёт три источника на localhost и пушит в `victoriametrics1` по `observ0` (`node/vmagent/`); внутри инстанса скрейпа нет с 15.4 |
 | Метрики контура | тот же `node_exporter` | `update.sh` пишет `lxc.prom` в `/var/lib/node_exporter/textfile_collector` |
 | Логи | Vector на узле → `victorialogs1` | `journald` → ES-приём `http://172.26.50.101:9428/insert/elasticsearch/` |
 | Получатели | `victorialogs1`, `victoriametrics1` | слушают `0.0.0.0` — осознанно, чтобы дашборды открывались и из LAN |

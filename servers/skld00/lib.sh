@@ -129,10 +129,10 @@ proj_rest() {
 declared() { proj_scalars "$1" | awk -F= -v k="$2" '$1 == k { print substr($0, length(k) + 2); exit }'; }
 
 # --- вынесенные файлы декларации (content_file) --------------------------------
-# Инлайн `content: |` не всегда удобен: конфиг живёт своей жизнью (например, scrape.yml у
+# Инлайн `content: |` не всегда удобен: конфиг живёт своей жизнью (например аргументы юнита у
 # victoriametrics1). Тогда в write_files пишется ссылка на файл рядом с декларацией:
-#     - path: /etc/victoriametrics-loc/scrape.yml
-#       content_file: scrape.yml
+#     - path: /etc/victoriametrics-loc/victoriametrics-loc.conf
+#       content_file: victoriametrics-loc.conf
 # Разворот делается ДО проекций и ДО `incus create`, а не в момент установки: иначе правка
 # вынесенного файла не меняла бы «состав», инстанс не пересоздавался бы, и конфиг на
 # площадке молча расходился бы с гитом (сходимость на декларации, а не на вере).

@@ -59,11 +59,11 @@ say "1. content_file входит в состав: правка вынесенн
 DECL="$REPO/servers/skld00/services/victoriametrics1.yaml"
 h1=$(comp "$DECL")
 echo "    исходный хеш состава: $h1"
-has "в декларации есть ссылка на файл" "content_file: victoriametrics1/scrape.yml" "$DECL"
-grep -q '^      - path: /etc/victoriametrics-loc/scrape.yml' "$DECL" \
+has "в декларации есть ссылка на файл" "content_file: victoriametrics1/victoriametrics-loc.conf" "$DECL"
+grep -q '^      - path: /etc/victoriametrics-loc/victoriametrics-loc.conf' "$DECL" \
     && echo "  ok    ссылка стоит на месте (path → content_file)" \
     || { echo "  FAIL  ссылка не найдена"; FAILS=$((FAILS+1)); }
-echo "# правка (проверка сходимости)" >> "$REPO/servers/skld00/services/victoriametrics1/scrape.yml"
+echo "# правка (проверка сходимости)" >> "$REPO/servers/skld00/services/victoriametrics1/victoriametrics-loc.conf"
 h2=$(comp "$DECL")
 differs "хеш состава изменился после правки файла" "$h1" "$h2"
 has "развёрнутый файл содержит новый текст" "# правка (проверка сходимости)" \
@@ -79,7 +79,7 @@ check "путь не подменяется" "$VL" "$(bash -c ". '$SRC/lib.sh'; 
 check "хеш совпадает с прямым подсчётом" "$hv2" "$hv1"
 
 say "3. пропавший вынесенный файл: провал, а не тихий пропуск"
-rm -f "$REPO/servers/skld00/services/victoriametrics1/scrape.yml"
+rm -f "$REPO/servers/skld00/services/victoriametrics1/victoriametrics-loc.conf"
 if bash -c ". '$SRC/lib.sh'; decl_file '$DECL'" > "$W/decl.out" 2>&1; then
     echo "  FAIL  decl_file вернул успех на пропавшем файле"; FAILS=$((FAILS+1)); CHECKS=$((CHECKS+1))
 else

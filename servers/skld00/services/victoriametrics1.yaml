@@ -81,12 +81,10 @@ config:
 
           [Network]
           Address=172.26.50.100/24
-      # Скрейп-конфиг и аргументы юнита вынесены рядом с декларацией (services/victoriametrics1/):
-      # правка этих файлов меняет состав декларации, поэтому инстанс пересоздаётся — конфиг на
-      # площадке не расходится с гитом.
-      - path: /etc/victoriametrics-loc/scrape.yml
-        permissions: '0644'
-        content_file: victoriametrics1/scrape.yml
+      # Аргументы юнита вынесены рядом с декларацией (services/victoriametrics1/): правка файла
+      # меняет состав декларации, поэтому инстанс пересоздаётся — конфиг на площадке не
+      # расходится с гитом. Скрейп-конфига здесь больше нет: с 15.4 (коммит B) склад ничего не
+      # скребёт, метрики ему пушит vmagent-loc на узле (node/vmagent/).
       - path: /etc/victoriametrics-loc/victoriametrics-loc.conf
         permissions: '0644'
         content_file: victoriametrics1/victoriametrics-loc.conf
