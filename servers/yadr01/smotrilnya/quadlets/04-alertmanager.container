@@ -11,9 +11,15 @@ UserNS=keep-id:uid=10001,gid=10001
 
 PublishPort=10003:9093
 
-# TODO: внешний адрес для ссылок в уведомлениях (--web.external-url) пока НЕ задан: добавление
-# Exec= в этот юнит уронило контейнер в 'failed' (разбор — в journalctl -u 04-alertmanager).
-# Без флага ссылка «Silence» в сообщениях Matrix ведёт на имя контейнера (http://<id>:9093).
+# Внешний адрес для ссылок в уведомлениях. В конфиге Alertmanager такого ключа нет (схема
+# отвергает external_url и в global, и на верхнем уровне) — только флагом --web.external-url.
+# Без него в сообщениях Matrix ссылка «Silence» ведёт на имя контейнера (http://<id>:9093).
+#
+# ВАЖНО: Exec= заменяет команду ЦЕЛИКОМ, а у этого образа нет ENTRYPOINT (только CMD
+# "/usr/local/bin/alertmanager --config.file=… --storage.path=…"), поэтому бинарь указывается
+# явно. Вариант «только флаги» проверен и падает:
+#   exec: "--config.file=…": no such file or directory (подтверждено локально на этом образе).
+Exec=/usr/local/bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager --web.external-url=http://172.20.6.13:10003
 
 # Конфиг: маршрут и получатели. Каталог монтируется целиком (не файлом!): rsync при обновлении
 # создаёт новый inode, и файловый bind-mount продолжил бы отдавать контейнеру старую версию —
