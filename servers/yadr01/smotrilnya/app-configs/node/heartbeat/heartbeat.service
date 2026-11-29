@@ -1,0 +1,13 @@
+[Unit]
+Description=Heartbeat для Gatus: «мозг жив» + эскалация в ntfy при неудаче
+Documentation=file:///opt/appdata/config/node/heartbeat/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/sysconfig/heartbeat
+ExecStart=/usr/local/bin/heartbeat.sh
+# Каждый такт — строка в журнал: по нему видно и «стучим», и «сторож не отвечает».
+StandardOutput=journal
+StandardError=journal

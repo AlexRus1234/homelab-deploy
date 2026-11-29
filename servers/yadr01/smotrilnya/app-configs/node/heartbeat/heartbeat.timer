@@ -1,0 +1,14 @@
+[Unit]
+Description=Heartbeat раз в минуту (сторож вне дома)
+Documentation=file:///opt/appdata/config/node/heartbeat/README.md
+
+[Timer]
+# Раз в минуту; Persistent — пропущенный такт (ребут ВМ) выполняется сразу после загрузки,
+# иначе после перезагрузки «молчание» начинается с нуля и grace Gatus не срабатывает.
+OnCalendar=*:0/1
+RandomizedDelaySec=5
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
