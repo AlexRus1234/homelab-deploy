@@ -1,0 +1,10 @@
+# Аргументы USER-юнита prometheus-podman-exporter-loc
+# (~/.config/prometheus-podman-exporter-loc/args, юнит — из пакета).
+#
+# User-юнит, а не системный: контейнеры на этой ВМ rootless, их видно только через
+# пользовательский сокет /run/user/<uid>/podman/podman.sock. Системный юнит смотрит
+# в /run/podman/podman.sock и контейнеров app-runner не видит.
+#
+# 127.0.0.1, а не :9882 как на smotrilnya: там vmagent живёт в контейнере и ходит к хосту
+# по host.containers.internal, а здесь агент нативный и скребёт localhost напрямую.
+ARGS="--web.listen-address=127.0.0.1:9882"

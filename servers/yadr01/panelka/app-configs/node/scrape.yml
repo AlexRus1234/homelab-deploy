@@ -1,0 +1,22 @@
+# Скрейп-конфиг vmagent-loc на узле panelka.
+#
+# Оба источника слушают 127.0.0.1 — их видит только агент на этом же узле.
+# Метки {{instance, host}} заданы здесь же: по host отбирают сводный дашборд, а правила
+# алертинга фильтруют по instance.
+#
+# Интервал 30s/5s — как у остальных узлов: панели считают rate по этим рядам.
+# Диски и ZFS не скребём: это ВМ, у неё нет ни SMART, ни пула.
+global:
+  scrape_interval: 30s
+  scrape_timeout: 5s
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels: {instance: "panelka", host: "panelka"}
+
+  - job_name: podman
+    static_configs:
+      - targets: ["127.0.0.1:9882"]
+        labels: {instance: "panelka", host: "panelka"}
