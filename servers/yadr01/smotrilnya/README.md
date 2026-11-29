@@ -45,10 +45,10 @@
 | Секреты | руками, gitignored | `/opt/appdata/config/grafana/grafana.env`; секрет хука — в `~app-runner/.config/webhook-loc/hooks.yaml` |
 
 Отдельно про правку конфигов: `sync-state.sh` перезапускает юниты **только** при изменениях в
-`quadlets/`. Конфиг, смонтированный файлом (`scrape.yml`, `alertmanager.yml`, `blackbox.yml`),
-после `rsync` в контейнере остаётся старым: новый файл — это новый inode, а контейнер держит
-прежний. Поэтому правка конфига применяется в три шага: `git pull` → `rsync` (их делает
-`sync-state.sh`) → перечитать конфиг.
+`quadlets/`. Конфиг, смонтированный файлом (`scrape.yml`, `blackbox.yml`), после `rsync` в
+контейнере остаётся старым: новый файл — это новый inode, а контейнер держит прежний. Поэтому
+правка такого конфига применяется в три шага: `git pull` → `rsync` (их делает `sync-state.sh`) →
+`systemctl --user restart <юнит>`.
 
 Для правил алертинга и маршрутов третий шаг больше не ручной: шаг 7 `sync-state.sh` сам дёргает
 `GET :10002/-/reload` (vmalert) и `POST :10003/-/reload` (alertmanager), если в пуше менялись
