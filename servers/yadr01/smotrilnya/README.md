@@ -206,3 +206,20 @@ curl -s -X POST -H 'Content-Type: application/json' \
 
 Проверено локально на образе (не только на ВМ): firing и resolved доходят, `templating_failure_total`
 равен нулю, неверный токен даёт `M_UNKNOWN_TOKEN` и выход.
+
+### Грабля: `Exec=` в quadlet заменяет команду целиком
+
+У образа Alertmanager нет `ENTRYPOINT`, только `CMD` (`/usr/local/bin/alertmanager --config.file=…
+--storage.path=…`). Поэтому `Exec=` с одними флагами контейнер убивает:
+
+```
+exec: "--config.file=/etc/alertmanager/alertmanager.yml": no such file or directory
+```
+
+Бинарь надо указывать явно (`Exec=/usr/local/bin/alertmanager …`). Проверено локально на том же
+образе: без пути — падение, с путём — `/-/healthy` отвечает 200.
+
+Внешний адрес для ссылок в уведомлениях (`--web.external-url=http://172.20.6.13:10003`) — тоже
+через `Exec=`: в конфиге Alertmanager ключа `external_url` нет, схема отвергает его и в `global`,
+и на верхнем уровне. Без флага ссылка «Silence» в сообщениях Matrix ведёт на имя контейнера
+(`http://b4be79f2fd63:9093`), то есть в никуда.
