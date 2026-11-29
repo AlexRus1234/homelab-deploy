@@ -194,7 +194,7 @@ EOF
 ### Приёмка
 
 ```sh
-systemctl --user is-active matrix-receiver                      # active
+systemctl --user is-active 05-matrix-receiver                   # active
 ss -ltn | grep 10005                                            # слушает
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10005/metrics   # 200
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10005/alerts/monitoring   # 405

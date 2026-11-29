@@ -110,13 +110,16 @@ reload_config servers/yadr01/smotrilnya/app-configs/alertmanager POST http://127
 # 7b. Приёмник в Matrix перечитывать конфиг не умеет вообще (только старт), поэтому правка
 #     его конфига = рестарт юнита. Без этого шага конфиг в гите менялся бы, а сервис продолжал
 #     работать со старым — молча.
+#     Имя юнита — по имени файла quadlet: 05-matrix-receiver.container → 05-matrix-receiver.service.
+#     Контейнер зовётся иначе (ContainerName=matrix-receiver) — не путать: systemctl работает по
+#     имени юнита, podman — по имени контейнера.
 if git diff --quiet "$OLD_HASH" "$NEW_HASH" -- servers/yadr01/smotrilnya/app-configs/matrix-receiver; then
-    echo "  matrix-receiver: конфиг не менялся"
+    echo "  05-matrix-receiver: конфиг не менялся"
 else
-    if systemctl --user restart matrix-receiver 2>/dev/null; then
-        echo "  matrix-receiver: перезапущен после правки конфига"
+    if systemctl --user restart 05-matrix-receiver 2>/dev/null; then
+        echo "  05-matrix-receiver: перезапущен после правки конфига"
     else
-        echo "  ПРЕДУПРЕЖДЕНИЕ: matrix-receiver не перезапустился — правка конфига не применена" >&2
+        echo "  ПРЕДУПРЕЖДЕНИЕ: 05-matrix-receiver не перезапустился — правка конфига не применена" >&2
     fi
 fi
 
