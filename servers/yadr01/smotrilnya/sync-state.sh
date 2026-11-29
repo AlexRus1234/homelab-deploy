@@ -107,4 +107,17 @@ reload_config() {   # $1 каталог в git, $2 метод, $3 адрес rel
 reload_config servers/yadr01/smotrilnya/app-configs/vmalert      GET  http://127.0.0.1:10002/-/reload vmalert
 reload_config servers/yadr01/smotrilnya/app-configs/alertmanager POST http://127.0.0.1:10003/-/reload alertmanager
 
+# 7b. Приёмник в Matrix перечитывать конфиг не умеет вообще (только старт), поэтому правка
+#     его конфига = рестарт юнита. Без этого шага конфиг в гите менялся бы, а сервис продолжал
+#     работать со старым — молча.
+if git diff --quiet "$OLD_HASH" "$NEW_HASH" -- servers/yadr01/smotrilnya/app-configs/matrix-receiver; then
+    echo "  matrix-receiver: конфиг не менялся"
+else
+    if systemctl --user restart matrix-receiver 2>/dev/null; then
+        echo "  matrix-receiver: перезапущен после правки конфига"
+    else
+        echo "  ПРЕДУПРЕЖДЕНИЕ: matrix-receiver не перезапустился — правка конфига не применена" >&2
+    fi
+fi
+
 echo "=== Синхронизация завершена ==="

@@ -37,8 +37,8 @@
 
 | Часть | Механизм | Что именно |
 | :--- | :--- | :--- |
-| Пять контейнеров (`quadlets/`) | **Pull по пушу**: webhook `:9000` → `sync-state.sh` → sparse-checkout этой папки → `rsync --delete` quadlets → `daemon-reload` → старт `*.network` → `podman auto-update` → точечный restart изменённых `.container` | grafana, vmagent, vmalert, blackbox, alertmanager |
-| Конфиги приложений (`app-configs/{grafana,vmagent,vmalert,blackbox,alertmanager}`) | тот же push, `rsync` **без** `--delete` в `/opt/appdata/config/` | provisioning Grafana, scrape, правила, политика алертов |
+| Шесть контейнеров (`quadlets/`) | **Pull по пушу**: webhook `:9000` → `sync-state.sh` → sparse-checkout этой папки → `rsync --delete` quadlets → `daemon-reload` → старт `*.network` → `podman auto-update` → точечный restart изменённых `.container` | grafana, vmagent, vmalert, blackbox, alertmanager, matrix-receiver |
+| Конфиги приложений (`app-configs/{grafana,vmagent,vmalert,blackbox,alertmanager,matrix-receiver}`) | тот же push, `rsync` **без** `--delete` в `/opt/appdata/config/` | provisioning Grafana, scrape, правила, политика алертов |
 | Конфиги уровня хоста (`app-configs/node/`) | **руками** | агент работает от `app-runner` и в `/etc` не пишет; раскладка и команды — `app-configs/node/README.md` |
 | Heartbeat для сторожа вне дома (`app-configs/node/heartbeat/`) | **руками, user-юнит `app-runner`** | `heartbeat.sh` → `~/.local/bin`, юниты → `~/.config/systemd/user/`, конфиг → `~/.config/heartbeat/heartbeat.env` (0600). Root не нужен ни на одном шаге, нужен включённый linger; команды — `app-configs/node/README.md` |
 | Агенты-пакеты (`node_exporter-loc`, `vector-loc`, `prometheus-podman-exporter-loc`, `webhook-loc`) | **руками**, `transactional-update pkg install …` + **полный** `reboot` | из своего rpm-md `zypper-tw-alexrus1234` |
@@ -55,7 +55,9 @@
 `app-configs/vmalert/` или `app-configs/alertmanager/`. Рестарт для них — плохой инструмент:
 vmalert держит состояние алертов в памяти и после перезапуска рассылает ложные «resolved».
 Остальные конфиги (`scrape.yml` vmagent, `blackbox.yml`) по-прежнему требуют
-`systemctl --user restart` — у них ручки перечитывания нет.
+`systemctl --user restart` — у них ручки перечитывания нет. Приёмник в Matrix тоже без ручки
+перечитывания, но шаг 7b `sync-state.sh` перезапускает его сам, если в пуше менялся
+`app-configs/matrix-receiver/`.
 
 ## Порты (нумерация этой ВМ, от 10000)
 
@@ -66,6 +68,7 @@ vmalert держит состояние алертов в памяти и пос
 | `10002` | `02-vmalert` | vmalert (`:8880`) |
 | `10003` | `04-alertmanager` | Alertmanager (`:9093`) |
 | `10004` | `03-blackbox` | blackbox_exporter (`:9115`) |
+| `10005` | `05-matrix-receiver` | приёмник вебхуков Alertmanager (`:12345` внутри) |
 
 Службы хоста — вне диапазона 10000+, потому что это не контейнеры:
 `node_exporter-loc` → `:9100`, `prometheus-podman-exporter-loc` → `:9882` (оба слушают все
@@ -155,43 +158,51 @@ vmalert держит состояние алертов в памяти и пос
   `HEALTHCHECK` на них уже стоит), поведение `UserNS=keep-id` для uid 472 у Grafana,
   и что `prometheus-podman-exporter-loc` в user-режиме видит контейнеры `app-runner`.
 
-## Приёмник алертов в Matrix (`matrix-alertmanager-receiver-loc`)
+## Приёмник алертов в Matrix (`05-matrix-receiver`)
 
-Мост «Alertmanager → Matrix». Ставится пакетом из своего rpm-md (root, `transactional-update` +
-полная перезагрузка ВМ — как остальные `-loc`), слушает `0.0.0.0:12345`, путь `/alerts/<room-id>`.
-Порт намеренно не из диапазона `10000+`: это порт пакета, наружу через nftables не публикуется,
-доступен только из LAN.
+Мост «Alertmanager → Matrix» — обычный quadlet этой ВМ, а не пакет: конфиг живёт в гите
+(`app-configs/matrix-receiver/config.yaml`), образ — из своего реестра
+(`git.yadr00.internal/build/matrix-alertmanager-receiver`, своя сборка зеркала
+`Archive/metio-matrix-alertmanager-receiver`), порт `10005` → `12345` в контейнере.
+
+Что делает: принимает вебхук Alertmanager `POST /alerts/<room>`, рендерит сообщение шаблоном и
+отправляет в комнату Matrix. Ручки: `/alerts/<room>` (на `GET` — `405`) и `/metrics`; ручки
+`/health` нет, поэтому healthcheck в юните — TCP (`nc -z`), а не HTTP.
+
+### Единственный ручной шаг — токен
+
+Конфиг читает токен из окружения (`access-token: ${MATRIX_ACCESS_TOKEN}`), а сам токен лежит
+только на ВМ — в gitignored файле рядом с конфигом:
 
 ```sh
-sudo transactional-update pkg install matrix-alertmanager-receiver-loc
-sudo systemctl reboot
+install -D -m 0600 /dev/stdin /opt/appdata/config/matrix-receiver/matrix.env <<'EOF'
+MATRIX_ACCESS_TOKEN=syt_…
+EOF
 ```
 
-`/etc/matrix-alertmanager-receiver-loc/config.yaml` (0640 `root:matrix-receiver-loc`) — вписать:
+Файл переживает `rsync` (каталог конфигов синхронизируется без `--delete`). Без него контейнер не
+стартует — и это правильно: с пустым токеном сервис всё равно вышел бы с ошибкой
+`Could not fetch Matrix rooms … M_UNKNOWN_TOKEN`.
 
-| Ключ | Значение |
-| :--- | :--- |
-| `http.address` | `0.0.0.0` — иначе контейнер Alertmanager (свой loopback) не достанет |
-| `http.port` | `12345` (по умолчанию в пакете) |
-| `matrix.homeserver-url` | `http://172.20.6.5:8008` |
-| `matrix.user-id` | `@alerts:matrix.alexrus1234.ru` |
-| `matrix.access-token` | токен бота — **секрет**, только на ВМ |
+### Комната и маршрут
 
-Комната — «мониторинг» (`!B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns`), бот `@alerts`.
-Маршрут: `alertmanager.yml` → `severity="critical"` → `matrix`, остальное → `null`.
+- Комната «мониторинг»: `!B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns`, бот `@alerts`.
+- В конфиге она названа коротко (`room-mapping.monitoring`), поэтому URL вебхука читаемый:
+  `http://172.20.6.13:10005/alerts/monitoring`.
+- В `alertmanager.yml`: `severity="critical"` → receiver `matrix`, остальное → `null`.
 
-Приёмка:
+### Приёмка
 
 ```sh
-systemctl is-active matrix-alertmanager-receiver-loc                 # active
-curl -fs 127.0.0.1:12345/metrics | head -1                           # метрики отдаются
+systemctl --user is-active matrix-receiver                      # active
+ss -ltn | grep 10005                                            # слушает
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10005/metrics   # 200
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10005/alerts/monitoring   # 405
 curl -s -X POST -H 'Content-Type: application/json' \
   -d '[{"labels":{"alertname":"TestAlert","severity":"critical","instance":"test"},
-       "annotations":{"summary":"проверка доставки в Matrix"}}]' \
-  http://127.0.0.1:10003/api/v2/alerts                               # сообщение в комнате
+       "annotations":{"summary":"проверка доставки"}}]' \
+  http://127.0.0.1:10003/api/v2/alerts                          # сообщение в комнате через ~10 с
 ```
 
-Токен бота выдаётся на CT 103: `register_new_matrix_user` (учётка) → временный
-`password_config: enabled: true` через второй `--config-path` → логин `m.login.password` →
-override убирается, рестарт службы. Парольный логин на homeserver выключен постоянно; выданный
-токен от этого не зависит и продолжает работать.
+Проверено локально на образе (не только на ВМ): firing и resolved доходят, `templating_failure_total`
+равен нулю, неверный токен даёт `M_UNKNOWN_TOKEN` и выход.

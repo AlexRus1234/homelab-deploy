@@ -1,0 +1,55 @@
+# Конфиг matrix-alertmanager-receiver: приём вебхуков Alertmanager и пересылка в Matrix.
+# Токен сюда НЕ пишется: приложение подставляет ${MATRIX_ACCESS_TOKEN} из окружения,
+# а сам токен лежит в /opt/appdata/config/matrix-receiver/matrix.env (gitignored, 0600).
+#
+# Проверено локально на образе build/matrix-alertmanager-receiver:latest:
+# GET /alerts/<room> → 405, POST firing/resolved → 200 и сообщение в комнате,
+# неверный токен → «Could not fetch Matrix rooms … M_UNKNOWN_TOKEN» и выход.
+
+http:
+  address: 0.0.0.0          # внутри контейнера; снаружи виден только через PublishPort 10005
+  port: 12345               # должен совпадать с RECEIVER_PORT (else healthcheck бьёт в пустоту)
+  alerts-path-prefix: /alerts
+  metrics-path: /metrics
+  metrics-enabled: true
+
+matrix:
+  homeserver-url: "http://172.20.6.5:8008"
+  user-id: "@alerts:matrix.alexrus1234.ru"
+  access-token: ${MATRIX_ACCESS_TOKEN}
+  room-mapping:
+    # Короткое имя для URL вебхука: /alerts/monitoring вместо percent-encoded room-id.
+    monitoring: "!B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns"
+
+templating:
+  # Ссылки в сообщении не должны вести на внутреннее имя контейнера.
+  external-url-mapping:
+    "http://alertmanager:9093": "http://172.20.6.13:10003"
+  computed-values:
+    - values:
+        color: limegreen
+      when-matching-status: resolved
+    - values:
+        color: orange
+      when-matching-labels:
+        severity: warning
+    - values:
+        color: red
+      when-matching-labels:
+        severity: critical
+  firing-template: |
+    <p>
+      <strong><font color="{{ .ComputedValues.color }}">{{ .Alert.Status | ToUpper }}</font></strong>
+      {{ if .Alert.Labels.alertname }}{{ .Alert.Labels.alertname }}{{ end }}
+      {{ if .Alert.Labels.severity }}>> {{ .Alert.Labels.severity | ToUpper }}{{ end }}
+      {{ if .Alert.Annotations.summary }}>> {{ .Alert.Annotations.summary }}{{ end }}
+      {{ if .Alert.Labels.instance }}>> {{ .Alert.Labels.instance }}{{ end }}
+      <a href="{{ .SilenceURL }}">Silence</a>
+    </p>
+  resolved-template: |
+    <p>
+      <strong><font color="{{ .ComputedValues.color }}">{{ .Alert.Status | ToUpper }}</font></strong>
+      {{ if .Alert.Labels.alertname }}{{ .Alert.Labels.alertname }}{{ end }}
+      {{ if .Alert.Labels.severity }}>> {{ .Alert.Labels.severity | ToUpper }}{{ end }}
+      {{ if .Alert.Annotations.summary }}>> {{ .Alert.Annotations.summary }}{{ end }}
+    </p>

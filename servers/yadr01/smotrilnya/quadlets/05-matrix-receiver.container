@@ -1,0 +1,36 @@
+[Unit]
+Description=matrix-alertmanager-receiver (вебхуки Alertmanager → Matrix)
+After=network-online.target
+
+[Container]
+# Образ — своя сборка зеркала metio/matrix-alertmanager-receiver (container-build),
+# политика как у остальных: :latest + AutoUpdate=registry.
+Image=git.yadr00.internal/build/matrix-alertmanager-receiver:latest
+AutoUpdate=registry
+ContainerName=matrix-receiver
+Network=apps.network
+
+# Образ собран с nonroot 10001. Пишет сервис только в Matrix, локального состояния нет,
+# поэтому каталоги монтируются только на чтение.
+UserNS=keep-id:uid=10001,gid=10001
+
+PublishPort=10005:12345
+
+# Конфиг — каталогом из гита (rsync в /opt/appdata/config/matrix-receiver/).
+# Перечитывания конфига на ходу у приложения нет: правка = рестарт юнита, его делает
+# шаг 7b sync-state.sh по изменению этого каталога.
+Volume=/opt/appdata/config/matrix-receiver:/etc/matrix-alertmanager-receiver:ro,Z
+
+# Токен бота — только здесь (gitignored, 0600). Конфиг читает его как ${MATRIX_ACCESS_TOKEN}.
+EnvironmentFile=/opt/appdata/config/matrix-receiver/matrix.env
+
+# Health-эндпоинта у сервиса нет: /alerts отвечает 405 на GET, /metrics живёт только при
+# metrics-enabled. Поэтому проба TCP: nc -z даёт 0 при открытом порту, 1 при закрытом.
+HealthCmd=nc -z -w 3 127.0.0.1 12345 || exit 1
+
+Label=matrix-receiver
+Label=10005
+Label=proto-http
+
+[Install]
+WantedBy=default.target

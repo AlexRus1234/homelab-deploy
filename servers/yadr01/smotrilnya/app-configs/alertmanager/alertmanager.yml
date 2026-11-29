@@ -30,6 +30,6 @@ receivers:
   - name: "null"
   - name: matrix
     webhook_configs:
-      - url: "http://172.20.6.13:12345/alerts/!B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns"
+      - url: "http://172.20.6.13:10005/alerts/monitoring"
         send_resolved: true
         max_alerts: 0
