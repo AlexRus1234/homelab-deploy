@@ -154,3 +154,44 @@ vmalert держит состояние алертов в памяти и пос
 - **Проверить на месте:** эндпоинты здоровья `/health` у vmagent/vmalert (в образе
   `HEALTHCHECK` на них уже стоит), поведение `UserNS=keep-id` для uid 472 у Grafana,
   и что `prometheus-podman-exporter-loc` в user-режиме видит контейнеры `app-runner`.
+
+## Приёмник алертов в Matrix (`matrix-alertmanager-receiver-loc`)
+
+Мост «Alertmanager → Matrix». Ставится пакетом из своего rpm-md (root, `transactional-update` +
+полная перезагрузка ВМ — как остальные `-loc`), слушает `0.0.0.0:12345`, путь `/alerts/<room-id>`.
+Порт намеренно не из диапазона `10000+`: это порт пакета, наружу через nftables не публикуется,
+доступен только из LAN.
+
+```sh
+sudo transactional-update pkg install matrix-alertmanager-receiver-loc
+sudo systemctl reboot
+```
+
+`/etc/matrix-alertmanager-receiver-loc/config.yaml` (0640 `root:matrix-receiver-loc`) — вписать:
+
+| Ключ | Значение |
+| :--- | :--- |
+| `http.address` | `0.0.0.0` — иначе контейнер Alertmanager (свой loopback) не достанет |
+| `http.port` | `12345` (по умолчанию в пакете) |
+| `matrix.homeserver-url` | `http://172.20.6.5:8008` |
+| `matrix.user-id` | `@alerts:matrix.alexrus1234.ru` |
+| `matrix.access-token` | токен бота — **секрет**, только на ВМ |
+
+Комната — «мониторинг» (`!B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns`), бот `@alerts`.
+Маршрут: `alertmanager.yml` → `severity="critical"` → `matrix`, остальное → `null`.
+
+Приёмка:
+
+```sh
+systemctl is-active matrix-alertmanager-receiver-loc                 # active
+curl -fs 127.0.0.1:12345/metrics | head -1                           # метрики отдаются
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '[{"labels":{"alertname":"TestAlert","severity":"critical","instance":"test"},
+       "annotations":{"summary":"проверка доставки в Matrix"}}]' \
+  http://127.0.0.1:10003/api/v2/alerts                               # сообщение в комнате
+```
+
+Токен бота выдаётся на CT 103: `register_new_matrix_user` (учётка) → временный
+`password_config: enabled: true` через второй `--config-path` → логин `m.login.password` →
+override убирается, рестарт службы. Парольный логин на homeserver выключен постоянно; выданный
+токен от этого не зависит и продолжает работать.

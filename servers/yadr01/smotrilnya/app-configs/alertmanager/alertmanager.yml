@@ -1,10 +1,12 @@
-# Политика уведомлений. Получатель НУЛЕВОЙ: бот Matrix и приёмник вебхуков в этой ВМ
-# не разворачиваются, поэтому маршрут ведёт в пустой receiver — алерты видны в UI
-# Alertmanager, но никуда не отправляются.
+# Политика уведомлений. Маршрут по умолчанию — в пустой receiver («null»): алерты видны в UI
+# Alertmanager и в Grafana, но никуда не уходят. Отдельная ветка отправляет critical в Matrix.
 #
-# Когда появится Matrix-бот: сюда добавляется webhook_configs с адресом LAN этой ВМ
-# (`http://172.20.6.13:<порт>/alerts`), а НЕ 127.0.0.1 — у контейнера свой loopback,
-# и вебхук на хостовый 127.0.0.1 изнутри контейнера не дойдёт.
+# Адрес вебхука — LAN-адрес этой ВМ (172.20.6.13), а НЕ 127.0.0.1: у контейнера свой loopback,
+# вебхук на хостовый 127.0.0.1 изнутри контейнера не дойдёт. Приёмник
+# (matrix-alertmanager-receiver-loc) слушает 0.0.0.0:12345, путь /alerts/<room-id>.
+#
+# Комната — «мониторинг», создана ботом @alerts 29.11:
+#   !B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns
 global:
   resolve_timeout: 5m
 
@@ -14,8 +16,20 @@ route:
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 4h
+  routes:
+    # critical — в Matrix: это то, что нужно увидеть в телефоне, а не в Grafana через сутки.
+    - matchers: ['severity="critical"']
+      receiver: matrix
+      group_wait: 10s          # критичное не ждёт 30 секунд склейки
+      group_interval: 2m
+      repeat_interval: 1h
 
 # Имя получателя «null» пишется в кавычках: без них YAML отдаст None, и Alertmanager
 # не запустится с «receiver not found».
 receivers:
   - name: "null"
+  - name: matrix
+    webhook_configs:
+      - url: "http://172.20.6.13:12345/alerts/!B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns"
+        send_resolved: true
+        max_alerts: 0
