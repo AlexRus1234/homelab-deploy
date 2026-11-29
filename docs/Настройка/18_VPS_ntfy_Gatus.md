@@ -37,11 +37,19 @@ echo "172.20.5.3 git.yadr00.internal" | sudo tee -a /etc/hosts
 
 ```sh
 R=172.20.0.1:9000
-curl -k "$R/roots.pem" -o /tmp/step-ca.crt
+curl -k --proto-default https "$R/roots.pem" -o /tmp/step-ca.crt    # 619 байт, иначе — не сертификат
+openssl x509 -in /tmp/step-ca.crt -noout -subject -fingerprint -sha256
+# ожидаемо: subject=O=HomeLAN, CN=HomeLAN Root CA
+#           SHA256=99:2F:46:90:CA:51:5E:51:93:0E:7E:AA:33:6C:D0:3C:9C:0E:92:3F:CB:E0:10:CF:96:BA:F5:79:79:79:45:BF
 sudo install -m 0644 /tmp/step-ca.crt /usr/local/share/ca-certificates/step-ca.crt
-sudo update-ca-certificates
+sudo update-ca-certificates        # ожидаемо: 1 added (и никаких «skipping step-ca»)
 sudo systemctl restart docker
 ```
+
+`--proto-default https` вместо явной схемы — не прихоть: URL без схемы curl трактует как **http**, а
+step-ca отвечает на такое `400 Client sent an HTTP request to an HTTPS server` (48 байт вместо 619),
+и в доверие попадает мусор. Проверено на живом VPS 29.11; `update-ca-certificates` в этом случае
+предупреждает «it does not contain exactly one certificate».
 
 Проверка: `docker pull git.yadr00.internal/build/gatus:v5.38.0` — образ тянется без `login`.
 
