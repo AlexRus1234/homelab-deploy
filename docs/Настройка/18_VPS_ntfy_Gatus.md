@@ -102,7 +102,9 @@ services:
     container_name: gatus
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8080:8080"        # PORT он игнорирует, слушает 8080
+      - "127.0.0.1:18080:8080"       # PORT он игнорирует, слушает 8080; снаружи 18080 (8080 на VPS занят)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # чтобы из контейнера достать ntfy на хостовом loopback
     volumes:
       - ./config:/config:ro
 ```
@@ -125,7 +127,7 @@ alerting:
 endpoints:
   - name: ntfy-health
     group: vps
-    url: "http://127.0.0.1:2586/v1/health"
+    url: "http://host.docker.internal:2586/v1/health"   # 127.0.0.1 здесь — loopback самого контейнера
     interval: 30s
     conditions:
       - "[STATUS] == 200"
@@ -151,7 +153,7 @@ ntfy.<домен> {
     reverse_proxy 127.0.0.1:2586
 }
 gatus.<домен> {
-    reverse_proxy 127.0.0.1:8080
+    reverse_proxy 127.0.0.1:18080
 }
 ```
 
@@ -169,8 +171,8 @@ Caddy сам выставляет `X-Forwarded-For` и `X-Forwarded-Proto` — �
 | ntfy жив | `curl -s 127.0.0.1:2586/v1/health` | `{"healthy":true,"role":"active"}` |
 | авторизация включена | публикация без токена / с токеном | `403` / `200` |
 | телефон видит топик | `ntfy subscribe` в приложении + публикация с токеном | уведомление на телефоне |
-| Gatus жив | `curl -s 127.0.0.1:8080/health` | `200` |
-| пуш принят | `curl -X POST -H "Authorization: Bearer <token>" '127.0.0.1:8080/api/v1/endpoints/lab_brain/external?success=true'` | `200` (неверный токен → `401`, GET → `405`) |
+| Gatus жив | `curl -s 127.0.0.1:18080/health` | `200` |
+| пуш принят | `curl -X POST -H "Authorization: Bearer <token>" '127.0.0.1:18080/api/v1/endpoints/lab_brain/external?success=true'` | `200` (неверный токен → `401`, GET → `405`) |
 | молчание ловится | остановить heartbeat на ВМ и подождать 3 мин | push в телефон; после возобновления — «resolved» |
 | внешний вход | `curl -s https://ntfy.<домен>/v1/health` | `200` через Caddy |
 
@@ -181,6 +183,14 @@ Caddy сам выставляет `X-Forwarded-For` и `X-Forwarded-Proto` — �
   останется без авторизации. Для Gatus при `storage: memory` том не нужен вовсе.
 - **Порты внутри образов не те, что «по привычке».** ntfy слушает **2586** (не 80), Gatus — **8080**
   и переменную `PORT` игнорирует. Маппинг `2586:80` (как в старых примерах ntfy) даст мёртвый сервис.
+- **8080 на VPS занят** — публикация падает с `failed to bind host port 127.0.0.1:8080/tcp: address
+  already in use`. Наружу отдаём **18080** (`127.0.0.1:18080:8080`), внутри контейнера Gatus
+  по-прежнему слушает 8080; Caddy проксирует на 18080. Перед запуском: `ss -ltn | grep 18080`.
+- **`127.0.0.1` в конфиге Gatus — это loopback контейнера, а не хоста.** Проверка здоровья ntfy
+  из контейнера по `http://127.0.0.1:2586/v1/health` всегда красная. Лечится строкой
+  `extra_hosts: ["host.docker.internal:host-gateway"]` и адресом
+  `http://host.docker.internal:2586/v1/health`. Локальные прогоны с `--network=host` эту мину
+  скрывают — на VPS так не сделать.
 - **Gatus без обычного эндпоинта не стартует** — паника на валидации конфига. Один эндпоинт
   (`ntfy-health`) закрывает и это требование, и даёт самоконтроль VPS-стороны.
 - **Heartbeat — только `POST`.** `GET` на эндпоинт отдаёт `405`, неверный токен — `401`.
