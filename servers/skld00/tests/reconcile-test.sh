@@ -50,6 +50,8 @@ case "$1" in
           *) exit 0 ;;
         esac ;;
   snapshot) echo "INCUS: snapshot $2 $3" >> "$W/log"; exit 0 ;;
+  # инъекция провала: с ней проверяется ветка отката (без неё пересоздание всегда успешно)
+  create) [ -n "${INCUS_CREATE_FAIL:-}" ] && { echo "Error: Image \"leap16-base\" not found" >&2; exit 1; }; exit 0 ;;
   *) exit 0 ;;
 esac
 EOF
@@ -60,7 +62,11 @@ case "$2" in
   -o) echo "${@: -1}" ;;                       # zfs list -H -o name <ds> → датасет «есть»
   *)  case "$1" in
         get) echo "${@: -1}" ;;                # mountpoint → сам датасет
-        snapshot) echo "$2" >> "$W/zsnaps" ;;
+        snapshot) echo "$2" >> "$W/zsnaps" ;;  # снапшот запоминаем: его ищет откат
+        list) case "$*" in
+                *"-t snapshot"*) cat "$W/zsnaps" 2>/dev/null ;;   # zfs list -t snapshot → имена
+                *) echo "${@: -1}" ;;
+              esac ;;
         rollback) exit 0 ;;
         *) exit 0 ;;
       esac ;;
@@ -188,6 +194,20 @@ nothas  "7: новый инстанс не удаляется (успешный 
 has     "7: владелец данных выставлен хостовой стороной uid" "CHOWN: 100478:100478 tank/vl-data" "$W/log"
 check   "7: в отчёте recreate ok" "ok" "$(status_field victorialogs1 recreate 3 "$S/state/status")"
 check   "7: состояние записано с версией проекции" "1" "$(cut -d' ' -f1 "$S/state/applied/victorialogs1")"
+
+say "7б. пересоздание провалилось → откат, и ПРИЧИНА попадает в отчёт контура"
+# состав «разошёлся» с записью applied → ветка пересоздания; create падает (инъекция)
+printf '1 %s %s\n' 2222222222222222 "$(hscal "$SERV")" > "$S/state/applied/victorialogs1"
+stage
+INCUS_CREATE_FAIL=1 bash "$R" > "$W/out" 2>&1; rc7b=$?
+grep -E "ПРОВАЛ пересоздания|откат|причина" "$W/out" | sed 's/^/    /'
+check "7б: код возврата не 0" "1" "$rc7b"
+has   "7б: новый инстанс снесён"        "INCUS: delete"      "$W/log"
+has   "7б: старый возвращён на место"    "INCUS: rename victorialogs1-pre-" "$W/log"
+check "7б: старый поднят"                "yes" "$(grep -qE 'INCUS: start victorialogs1$' "$W/log" && echo yes || echo no)"
+has   "7б: данные откатаны"              "ZFS: rollback"      "$W/log"
+has   "7б: причина из create — в отчёте" "откат выполнен; причина: create:" "$S/state/status"
+has   "7б: в причине — текст incus"      "Image"              "$S/state/status"
 
 say "8. файл отчёта (/var/lib/lxc-update/status)"
 sed 's/^/    /' "$S/state/status" 2>/dev/null
