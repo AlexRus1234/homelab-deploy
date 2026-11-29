@@ -9,6 +9,9 @@
 #   !B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns
 global:
   resolve_timeout: 5m
+  # Без этого Alertmanager подставляет в externalURL имя своего контейнера (b4be79f2fd63:9093),
+  # и ссылки «Silence» в сообщениях Matrix ведут в никуда. Явный LAN-адрес ВМ делает их рабочими.
+  external_url: "http://172.20.6.13:10003"
 
 route:
   receiver: "null"
