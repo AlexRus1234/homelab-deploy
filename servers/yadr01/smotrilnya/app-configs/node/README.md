@@ -27,26 +27,34 @@
 #
 # --- heartbeat/ — «мозг жив» для сторожа вне дома (гайд 18) -------------------
 #
-# Раскладка:
-#   heartbeat.sh                       → /usr/local/bin/heartbeat.sh  (0755, root)
-#   heartbeat.service, heartbeat.timer → /etc/systemd/system/
-#   heartbeat.env.example              → эталон; реальный файл — /etc/sysconfig/heartbeat (0600)
+# Живёт как USER-юнит app-runner: root не нужен ни на одном шаге (та же причина, что у остальных
+# конфигов хоста: агент контура в /etc не пишет, а владельцу root не нужен).
 #
-# Применение (руками, от root — контур в /etc не пишет):
-#   install -m 0755 /opt/appdata/config/node/heartbeat/heartbeat.sh /usr/local/bin/heartbeat.sh
-#   install -m 0644 /opt/appdata/config/node/heartbeat/heartbeat.service \
-#                   /opt/appdata/config/node/heartbeat/heartbeat.timer /etc/systemd/system/
-#   # /etc/sysconfig/heartbeat — по образцу heartbeat.env.example (GATUS_URL, GATUS_TOKEN,
-#   # NTFY_URL, NTFY_TOPIC, NTFY_TOKEN); токены только на ВМ
-#   systemctl daemon-reload && systemctl enable --now heartbeat.timer
+# Раскладка (всё внутри домашнего каталога app-runner):
+#   heartbeat.sh                       → ~app-runner/.local/bin/heartbeat.sh        (0755)
+#   heartbeat.service, heartbeat.timer → ~app-runner/.config/systemd/user/
+#   heartbeat.env.example              → эталон; реальный файл — ~/.config/heartbeat/heartbeat.env (0600)
+#
+# Применение (от имени app-runner; root нужен только если linger ещё не включён):
+#   install -D -m 0755 /opt/appdata/config/node/heartbeat/heartbeat.sh ~/.local/bin/heartbeat.sh
+#   install -D -m 0644 /opt/appdata/config/node/heartbeat/heartbeat.service \
+#                      /opt/appdata/config/node/heartbeat/heartbeat.timer ~/.config/systemd/user/
+#   install -D -m 0600 /opt/appdata/config/node/heartbeat/heartbeat.env.example \
+#                      ~/.config/heartbeat/heartbeat.env      # и вписать токены
+#   systemctl --user daemon-reload && systemctl --user enable --now heartbeat.timer
+#
+# Как попасть под app-runner без «рута насовсем»: `machinectl shell app-runner@` (root один раз,
+# оболочка уже с XDG_RUNTIME_DIR) либо `sudo -iu app-runner` и
+# `export XDG_RUNTIME_DIR=/run/user/$(id -u)`. Linger нужен, чтобы таймер работал без входа в
+# сессию: `loginctl enable-linger app-runner` (на этой ВМ включён при установке).
 #
 # Такт: POST в external-endpoint Gatus; любой ответ кроме 200/204 — эскалация напрямую в ntfy
 # (заголовок Title по-английски: HTTP-заголовки только ASCII, тело — UTF-8); если и ntfy не принял,
 # exit 1 и строка «молчит и сторож, и канал» в журнале.
 #
-# Приёмка: `systemctl list-timers heartbeat.timer` (следующий запуск < минуты),
-# `journalctl -u heartbeat.service -n 3` → «сторож принял heartbeat (HTTP 200)», в Gatus — свежий
-# last push. Проверка эскалации: `docker compose stop` на VPS и один такт — в ntfy приходит
+# Приёмка: `systemctl --user list-timers heartbeat.timer` (следующий запуск < минуты),
+# `journalctl --user -u heartbeat.service -n 3` → «сторож принял heartbeat (HTTP 200)», в Gatus —
+# свежий last push. Проверка эскалации: `docker compose stop` на VPS и один такт — в ntfy приходит
 # «heartbeats: gatus down».
 #
 # Проверено на заглушках (29.11): 200 → выход 0 без эскалации; 401 → эскалация доставлена;

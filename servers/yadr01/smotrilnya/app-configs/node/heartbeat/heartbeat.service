@@ -6,8 +6,9 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-EnvironmentFile=/etc/sysconfig/heartbeat
-ExecStart=/usr/local/bin/heartbeat.sh
+# User-юнит app-runner: ни root, ни /etc не нужны. Конфиг с секретами — рядом, 0600.
+EnvironmentFile=%h/.config/heartbeat/heartbeat.env
+ExecStart=%h/.local/bin/heartbeat.sh
 # Каждый такт — строка в журнал: по нему видно и «стучим», и «сторож не отвечает».
 StandardOutput=journal
 StandardError=journal

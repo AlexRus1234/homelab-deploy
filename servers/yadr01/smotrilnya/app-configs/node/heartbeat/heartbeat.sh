@@ -5,7 +5,8 @@
 # пуш будет уходить в никуда и никто не позвонит. Поэтому неудачный пуш эскалируется напрямую в
 # ntfy: тогда «сторож умер» видно по конкретному сообщению, а не по тишине.
 #
-# Запускается таймером heartbeat.timer (раз в минуту), параметры — /etc/sysconfig/heartbeat:
+# Запускается таймером heartbeat.timer (раз в минуту) как user-юнит app-runner; параметры —
+# ~app-runner/.config/heartbeat/heartbeat.env (0600):
 #   GATUS_URL    полный адрес пуша: https://<домен>/api/v1/endpoints/lab_brain/external?success=true
 #   GATUS_TOKEN  токен внешнего эндпоинта (из конфига Gatus)
 #   NTFY_URL     база ntfy, например https://<домен>
@@ -14,7 +15,7 @@
 # Секреты живут только в этом файле на ВМ, в git их нет.
 set -uo pipefail
 
-ENV_FILE=${ENV_FILE:-/etc/sysconfig/heartbeat}
+ENV_FILE=${ENV_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/heartbeat/heartbeat.env}
 if [ ! -r "$ENV_FILE" ]; then
     echo "heartbeat: нет $ENV_FILE — нечего отправлять" >&2
     exit 1

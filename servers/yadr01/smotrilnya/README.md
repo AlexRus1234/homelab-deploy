@@ -40,6 +40,7 @@
 | Пять контейнеров (`quadlets/`) | **Pull по пушу**: webhook `:9000` → `sync-state.sh` → sparse-checkout этой папки → `rsync --delete` quadlets → `daemon-reload` → старт `*.network` → `podman auto-update` → точечный restart изменённых `.container` | grafana, vmagent, vmalert, blackbox, alertmanager |
 | Конфиги приложений (`app-configs/{grafana,vmagent,vmalert,blackbox,alertmanager}`) | тот же push, `rsync` **без** `--delete` в `/opt/appdata/config/` | provisioning Grafana, scrape, правила, политика алертов |
 | Конфиги уровня хоста (`app-configs/node/`) | **руками** | агент работает от `app-runner` и в `/etc` не пишет; раскладка и команды — `app-configs/node/README.md` |
+| Heartbeat для сторожа вне дома (`app-configs/node/heartbeat/`) | **руками, user-юнит `app-runner`** | `heartbeat.sh` → `~/.local/bin`, юниты → `~/.config/systemd/user/`, конфиг → `~/.config/heartbeat/heartbeat.env` (0600). Root не нужен ни на одном шаге, нужен включённый linger; команды — `app-configs/node/README.md` |
 | Агенты-пакеты (`node_exporter-loc`, `vector-loc`, `prometheus-podman-exporter-loc`, `webhook-loc`) | **руками**, `transactional-update pkg install …` + **полный** `reboot` | из своего rpm-md `zypper-tw-alexrus1234` |
 | Секреты | руками, gitignored | `/opt/appdata/config/grafana/grafana.env`; секрет хука — в `~app-runner/.config/webhook-loc/hooks.yaml` |
 
