@@ -45,6 +45,25 @@ case "$1" in
               user.managed-by)     echo "homelab-deploy/skld00" ;;
               *)                   [ -f "$INCUS_OLDFILE" ] && cat "$INCUS_OLDFILE" ;;
             esac
+          elif [ "$2" = show ]; then
+            # как у настоящего инстанса: eth0 на macvlan, eth2 — на управляемой сети observ0
+            cat <<'YAML'
+devices:
+  eth0:
+    nictype: macvlan
+    hwaddr: 02:76:6c:00:00:01
+    type: nic
+  eth2:
+    hwaddr: 02:76:6c:02:00:01
+    name: eth2
+    network: observ0
+    nictype: ""
+    type: nic
+  data:
+    path: /var/lib/victorialogs-loc
+    source: /tank/vl-data
+    type: disk
+YAML
           fi; exit 0 ;;
   exec) inst=$2; shift 3
         case "$1" in
@@ -138,6 +157,13 @@ nothas "2: в составе нет скалярных ключей" "limits.cpu
 nothas "2: в составе нет raw.idmap"        "raw.idmap"   "$W/rest"
 has   "2: адрес линка — в составе"         "Address=172.21.6.101/24" "$W/rest"
 
+say "2б. managed_nics: только устройства на управляемых сетях (у них MAC должен быть уникален)"
+printf 'devices:\n  eth0:\n    nictype: macvlan\n    hwaddr: 02:aa:00:00:00:01\n    type: nic\n  eth2:\n    hwaddr: 02:bb:00:00:00:02\n    name: eth2\n    network: observ0\n    type: nic\n  data:\n    source: /tank/x\n    type: disk\n' > "$W/nics.yaml"
+check "2б: из двух nic-устройств выбрано managed" "eth2 02:bb:00:00:00:02" \
+      "$(bash -c ". '$REPO/servers/skld00/lib.sh'; managed_nics '$W/nics.yaml'")"
+check "2б: macvlan-устройство не попало" "0" \
+      "$(bash -c ". '$REPO/servers/skld00/lib.sh'; managed_nics '$W/nics.yaml'" | grep -c eth0)"
+
 say "3. карта uid: хостовая сторона = Hostid + uid − Nsid"
 for u in 478 479 0; do printf '    uid внутри %-4s → хостовый %s\n' "$u" "$(uidhost "$u")"; done
 check "3: uid 478 внутри → 100478 на хосте" "100478" "$(uidhost 478)"
@@ -208,6 +234,8 @@ nothas  "7: новый инстанс не удаляется (успешный 
 has     "7: владелец данных выставлен хостовой стороной uid" "CHOWN: 100478:100478 tank/vl-data" "$W/log"
 check   "7: в отчёте recreate ok" "ok" "$(status_field victorialogs1 recreate 3 "$S/state/status")"
 check   "7: состояние записано с версией проекции" "1" "$(cut -d' ' -f1 "$S/state/applied/victorialogs1")"
+has     "7: стоянке выдан временный MAC (managed-сеть)" "config device set victorialogs1-pre-" "$W/log"
+has     "7: временный MAC — производный 0e:…"           "hwaddr 0e:76:6c:02:00:01"         "$W/log"
 
 say "7б. пересоздание провалилось → откат, и ПРИЧИНА попадает в отчёт контура"
 # состав «разошёлся» с записью applied → ветка пересоздания; create падает (инъекция)
@@ -237,6 +265,7 @@ has   "7в: в файле — и подсказка incus"        "Try" "$S/stat
 has   "7в: в файле — журнал lxc"               "No security context received" "$S/state/failed-victorialogs1.log"
 has   "7в: путь к файлу назван в логе деплоя"  "failed-victorialogs1.log"  "$W/out"
 has   "7в: откат выполнен (старый поднят)"     "откат успешен"             "$W/out"
+has   "7в: объявленный MAC возвращён стоянке"  "config device set victorialogs1 eth2 hwaddr 02:76:6c:02:00:01" "$W/log"
 
 say "8. файл отчёта (/var/lib/lxc-update/status)"
 sed 's/^/    /' "$S/state/status" 2>/dev/null

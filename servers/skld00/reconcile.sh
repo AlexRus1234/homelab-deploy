@@ -210,6 +210,23 @@ recreate_instance() { # имя, файл-декларация, датасет, �
     fi
     log "старый инстанс отставлен как $old_name (вернём при провале, удалит GC)"
 
+    # Управляемая сеть требует уникального MAC на сети, а стоянка держит объявленный: без этой
+    # подмены новый инстанс не стартует («MAC address … already defined on another NIC»).
+    # Стоянке выдаём производный MAC (0e:… — локально администрируемый unicast), объявленный
+    # возвращаем на откате. Стоянка остановлена, поэтому смена конфига безопасна.
+    local dev mac tmp_mac
+    PARKED_MACS=()
+    while read -r dev mac; do
+        [ -n "$dev" ] || continue
+        tmp_mac="0e${mac:2}"
+        if incus-loc config device set "$old_name" "$dev" hwaddr "$tmp_mac" >/dev/null 2>&1; then
+            PARKED_MACS+=("$dev=$mac")
+            log "стоянка $old_name: $dev → временный MAC $tmp_mac (управляемая сеть: MAC должен быть уникален)"
+        else
+            log "ВНИМАНИЕ: не смог сменить MAC у стоянки ($dev) — новый инстанс может не стартовать"
+        fi
+    done < <(incus-loc config show "$old_name" 2>/dev/null | managed_nics -)
+
     if create_instance "$name" "$f" "$ds" "$marker" "$hc" "$unit" "$user"; then
         log "пересоздание прошло (uid $CREATED_UID); старый $old_name ждёт GC"
         RECREATED_UID="$CREATED_UID"
@@ -236,6 +253,16 @@ recreate_instance() { # имя, файл-декларация, датасет, �
             LAST_ERROR="откат: zfs rollback"; return 1
         fi
     fi
+    # Объявленные MAC возвращаем до запуска: иначе стоянка поднимется с чужим MAC и потеряет
+    # адрес по резервации DHCP (eth0) — то есть откат дал бы «работает, но не там».
+    for pair in "${PARKED_MACS[@]:-}"; do
+        [ -n "$pair" ] || continue
+        if incus-loc config device set "$name" "${pair%%=*}" hwaddr "${pair#*=}" >/dev/null 2>&1; then
+            log "откат: $name: ${pair%%=*} вернул объявленный MAC ${pair#*=}"
+        else
+            log "ВНИМАНИЕ: не смог вернуть MAC ${pair%%=*} инстансу $name"
+        fi
+    done
     if incus-loc start "$name" >/dev/null 2>&1 && health_gate "$name" "$marker" "$hc"; then
         log "откат успешен: $name работает на прежнем состоянии"
         LAST_ERROR="откат выполнен; причина: $cause"

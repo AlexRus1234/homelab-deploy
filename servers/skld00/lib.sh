@@ -128,6 +128,30 @@ proj_rest() {
 
 declared() { proj_scalars "$1" | awk -F= -v k="$2" '$1 == k { print substr($0, length(k) + 2); exit }'; }
 
+# --- устройства на управляемых сетях --------------------------------------------
+# Печатает «имя MAC» для устройств, у которых есть network: (managed-сеть Incus, не macvlan).
+# Зачем: управляемая сеть требует уникального MAC. Пока отставленный в сторону инстанс держит
+# объявленный MAC, новый не стартует — «Failed start validation for device "eth2": MAC address
+# "02:76:6d:02:00:02" already defined on another NIC» (проверено на живом узле 29.11).
+# Работает и по декларации, и по `incus-loc config show` (у обоих один и тот же YAML-скелет:
+# имя устройства 2 пробела + двоеточие в конце, ключи — 4 пробела со значением).
+managed_nics() { # файл | - (stdin)
+    awk '
+        /^devices:/                { d=1; next }
+        d && /^[^[:space:]]/       { d=0 }
+        d && /^[[:space:]]{1,4}[A-Za-z0-9_.-]+:[[:space:]]*$/ {
+            if (dev != "" && net == 1 && mac != "") print dev, mac
+            line=$0; sub(/^[[:space:]]*/, "", line); sub(/:[[:space:]]*$/, "", line)
+            dev=line; net=0; mac=""; next
+        }
+        d && /^[[:space:]]+network:[[:space:]]*[A-Za-z0-9_.-]+/ { net=1 }
+        d && /^[[:space:]]+hwaddr:/ {
+            line=$0; sub(/^[^:]*:[[:space:]]*/, "", line); gsub(/"/, "", line); mac=line
+        }
+        END { if (dev != "" && net == 1 && mac != "") print dev, mac }
+    ' "${1:--}"
+}
+
 # --- строка-причина из ответа команды ------------------------------------------
 # Берём не последнюю строку, а первую с признаком ошибки: incus в конце печатает подсказку
 # «Try `incus info --show-log <имя>` for more info», и она заслоняла настоящую причину —
