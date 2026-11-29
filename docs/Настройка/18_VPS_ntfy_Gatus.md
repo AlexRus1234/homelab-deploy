@@ -55,7 +55,11 @@ step-ca отвечает на такое `400 Client sent an HTTP request to an 
 
 ## 3. ntfy — канал в телефон
 
+Оба контейнера живут в одной пользовательской сети: тогда Gatus ходит в ntfy по имени, а не через
+хостовый loopback (об этом — грабли в §7). Сеть создаётся один раз:
+
 ```sh
+docker network create lab-vps
 sudo install -d -o 10001 -g 10001 -m 0750 /opt/ntfy/data
 ```
 
@@ -79,6 +83,11 @@ services:
       - "127.0.0.1:2586:2586"                      # внутри образ слушает 2586, не 80
     volumes:
       - ./data:/var/lib/ntfy
+    networks: [lab-vps]
+
+networks:
+  lab-vps:
+    external: true
 ```
 
 ```sh
@@ -103,10 +112,13 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:18080:8080"       # PORT он игнорирует, слушает 8080; снаружи 18080 (8080 на VPS занят)
-    extra_hosts:
-      - "host.docker.internal:host-gateway"   # чтобы из контейнера достать ntfy на хостовом loopback
     volumes:
       - ./config:/config:ro
+    networks: [lab-vps]                      # общая сеть с ntfy: адрес http://ntfy:2586
+
+networks:
+  lab-vps:
+    external: true
 ```
 
 `/opt/gatus/config/config.yaml` — **обязателен хотя бы один обычный эндпоинт** (иначе контейнер
@@ -127,7 +139,7 @@ alerting:
 endpoints:
   - name: ntfy-health
     group: vps
-    url: "http://host.docker.internal:2586/v1/health"   # 127.0.0.1 здесь — loopback самого контейнера
+    url: "http://ntfy:2586/v1/health"          # по имени в общей сети; 127.0.0.1 — loopback контейнера
     interval: 30s
     conditions:
       - "[STATUS] == 200"
@@ -172,6 +184,7 @@ Caddy сам выставляет `X-Forwarded-For` и `X-Forwarded-Proto` — �
 | авторизация включена | публикация без токена / с токеном | `403` / `200` |
 | телефон видит топик | `ntfy subscribe` в приложении + публикация с токеном | уведомление на телефоне |
 | Gatus жив | `curl -s 127.0.0.1:18080/health` | `200` |
+| Gatus видит ntfy изнутри | `cd /opt/gatus && docker compose exec gatus wget -qO- http://ntfy:2586/v1/health` | `{"healthy":true,"role":"active"}` (таймаут → нет общей сети, см. §7) |
 | пуш принят | `curl -X POST -H "Authorization: Bearer <token>" '127.0.0.1:18080/api/v1/endpoints/lab_brain/external?success=true'` | `200` (неверный токен → `401`, GET → `405`) |
 | молчание ловится | остановить heartbeat на ВМ и подождать 3 мин | push в телефон; после возобновления — «resolved» |
 | внешний вход | `curl -s https://ntfy.<домен>/v1/health` | `200` через Caddy |
@@ -186,11 +199,13 @@ Caddy сам выставляет `X-Forwarded-For` и `X-Forwarded-Proto` — �
 - **8080 на VPS занят** — публикация падает с `failed to bind host port 127.0.0.1:8080/tcp: address
   already in use`. Наружу отдаём **18080** (`127.0.0.1:18080:8080`), внутри контейнера Gatus
   по-прежнему слушает 8080; Caddy проксирует на 18080. Перед запуском: `ss -ltn | grep 18080`.
-- **`127.0.0.1` в конфиге Gatus — это loopback контейнера, а не хоста.** Проверка здоровья ntfy
-  из контейнера по `http://127.0.0.1:2586/v1/health` всегда красная. Лечится строкой
-  `extra_hosts: ["host.docker.internal:host-gateway"]` и адресом
-  `http://host.docker.internal:2586/v1/health`. Локальные прогоны с `--network=host` эту мину
-  скрывают — на VPS так не сделать.
+- **`127.0.0.1` в конфиге Gatus — это loopback контейнера, а не хоста.** Проверка здоровья ntfy по
+  `http://127.0.0.1:2586/v1/health` из контейнера красная всегда. `extra_hosts: host-gateway`
+  **не помогает**: он даёт адрес docker-моста (`172.17.0.1`), а ntfy опубликован только на
+  `127.0.0.1:2586`, куда мост не попадает — получается не `refused`, а таймаут
+  (`context deadline exceeded`). Лечение — общая сеть: `docker network create lab-vps`, обоим
+  сервисам `networks: [lab-vps]`, эндпоинт `http://ntfy:2586/v1/health`. Локальные прогоны с
+  `--network=host` эту мину скрывают — на VPS так не запустить: 8080 занят.
 - **Gatus без обычного эндпоинта не стартует** — паника на валидации конфига. Один эндпоинт
   (`ntfy-health`) закрывает и это требование, и даёт самоконтроль VPS-стороны.
 - **Heartbeat — только `POST`.** `GET` на эндпоинт отдаёт `405`, неверный токен — `401`.
