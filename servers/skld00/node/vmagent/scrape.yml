@@ -1,0 +1,32 @@
+# Скрейп-конфиг vmagent-loc на узле skld00 (порт агента — localhost:8429).
+#
+# Все три источника слушают 127.0.0.1 — их видит только агент на этом же узле. В LAN узел
+# не выставляет ни одного порта метрик.
+#
+# Метки повторяют то, что раньше писал скрейп внутри victoriametrics1 (services/victoriametrics1/
+# scrape.yml до 15.4): те же job_name и те же {instance, host}. Иначе поехали бы панели и правила,
+# отфильтрованные по host="SKLD00".
+#
+# Метрики контура (lxc_*) приезжают в джобе node: их отдаёт тот же node_exporter узла из
+# /var/lib/node_exporter/textfile_collector/lxc.prom, который пишет update.sh.
+#
+# Интервал и таймаут — как были у склада: 30s/5s (панели считают rate по этим рядам).
+global:
+  scrape_interval: 30s
+  scrape_timeout: 5s
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels: {instance: "SKLD00", host: "SKLD00"}
+
+  - job_name: smartctl
+    static_configs:
+      - targets: ["127.0.0.1:9633"]
+        labels: {instance: "SKLD00", host: "SKLD00"}
+
+  - job_name: zfs
+    static_configs:
+      - targets: ["127.0.0.1:9134"]
+        labels: {instance: "SKLD00", host: "SKLD00"}
