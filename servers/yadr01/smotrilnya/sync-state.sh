@@ -81,4 +81,27 @@ else
     fi
 fi
 
+# 7. Перечитываем правила и конфиг нотификаций без перезапуска (ТЗ 4.7).
+#    vmalert держит состояние алертов в памяти: цикл «изменил правило → пуш → restart»
+#    стирал бы это состояние и слал ложные «resolved». Поэтому меняем через /-/reload.
+#    vmalert принимает GET, alertmanager — только POST.
+#    Падение reload деплой не валит: остальное применилось, а несвежие правила должны быть
+#    видны в выводе (контур пишет его в журнал и в Matrix), а не молча.
+reload_config() {   # $1 каталог в git, $2 метод, $3 адрес reload, $4 имя для вывода
+    local dir="$1" method="$2" url="$3" name="$4" code
+    if git diff --quiet "$OLD_HASH" "$NEW_HASH" -- "$dir"; then
+        echo "  $name: конфиг не менялся — reload не нужен"
+        return 0
+    fi
+    code=$(curl -s -o /dev/null -w '%{http_code}' -X "$method" --max-time 10 "$url" 2>/dev/null) || code=000
+    if [ "$code" = "200" ]; then
+        echo "  $name: конфиг перечитан (HTTP 200)"
+    else
+        echo "  ПРЕДУПРЕЖДЕНИЕ: $name не перечитал конфиг (HTTP $code): $url" >&2
+    fi
+}
+
+reload_config servers/yadr01/smotrilnya/app-configs/vmalert      GET  http://127.0.0.1:10002/-/reload vmalert
+reload_config servers/yadr01/smotrilnya/app-configs/alertmanager POST http://127.0.0.1:10003/-/reload alertmanager
+
 echo "=== Синхронизация завершена ==="

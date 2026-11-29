@@ -48,7 +48,14 @@
 `quadlets/`. Конфиг, смонтированный файлом (`scrape.yml`, `alertmanager.yml`, `blackbox.yml`),
 после `rsync` в контейнере остаётся старым: новый файл — это новый inode, а контейнер держит
 прежний. Поэтому правка конфига применяется в три шага: `git pull` → `rsync` (их делает
-`sync-state.sh`) → `systemctl --user restart <юнит>` (руками).
+`sync-state.sh`) → перечитать конфиг.
+
+Для правил алертинга и маршрутов третий шаг больше не ручной: шаг 7 `sync-state.sh` сам дёргает
+`GET :10002/-/reload` (vmalert) и `POST :10003/-/reload` (alertmanager), если в пуше менялись
+`app-configs/vmalert/` или `app-configs/alertmanager/`. Рестарт для них — плохой инструмент:
+vmalert держит состояние алертов в памяти и после перезапуска рассылает ложные «resolved».
+Остальные конфиги (`scrape.yml` vmagent, `blackbox.yml`) по-прежнему требуют
+`systemctl --user restart` — у них ручки перечитывания нет.
 
 ## Порты (нумерация этой ВМ, от 10000)
 
