@@ -130,7 +130,15 @@ create_instance() { # имя, файл-декларация, датасет, м�
         err=$(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -1)
         log "ОШИБКА: start не удался: $err"
         LAST_ERROR="start: $err"
-        log "    причину показывает: incus-loc info --show-log $name"
+        # Улики: откат снесёт этот инстанс, и incus info --show-log после него уже ничего не покажет.
+        # Журнал складываем в файл рядом с отчётом — его читают с узла, без root и без похода в Forgejo.
+        local evidence="${STATE_DIR}/failed-${name}.log"
+        { echo "# инстанс $name не стартовал: $err"
+          echo "# снято $(date '+%F %T') перед откатом; инстанса уже нет"
+          incus-loc info --show-log "$name" 2>&1 | tail -25
+        } > "$evidence" 2>/dev/null \
+            && log "    журнал инстанса сохранён: $evidence (инстанс будет снесён откатом)" \
+            || log "    ВНИМАНИЕ: не смог сохранить журнал в $evidence"
         return 1
     fi
     incus-loc exec "$name" -- cloud-init status --wait >/dev/null 2>&1 \
@@ -139,7 +147,14 @@ create_instance() { # имя, файл-декларация, датасет, м�
     if [ -z "$uid" ]; then
         log "ОШИБКА: в инстансе нет пользователя $user — значит пакет не установился"
         log "--- хвост cloud-init-output.log:"
-        incus-loc exec "$name" -- tail -15 /var/log/cloud-init-output.log 2>/dev/null | sed 's/^/    /' || true
+        local ci_out; ci_out=$(incus-loc exec "$name" -- tail -15 /var/log/cloud-init-output.log 2>/dev/null || true)
+        printf '%s\n' "$ci_out" | sed 's/^/    /'
+        { echo "# инстанс $name: cloud-init не поставил пакет, пользователя $user нет"
+          echo "# снято $(date '+%F %T') перед откатом"
+          printf '%s\n' "$ci_out"
+          incus-loc info --show-log "$name" 2>&1 | tail -10
+        } > "${STATE_DIR}/failed-${name}.log" 2>/dev/null \
+            && log "    улики сохранены: ${STATE_DIR}/failed-${name}.log"
         LAST_ERROR="нет пользователя $user"
         return 1
     fi

@@ -32,7 +32,12 @@ cat > "$BIN/incus-loc" <<'EOF'
 #!/bin/bash
 echo "INCUS: $*" >> "$W/log"
 case "$1" in
-  info) [ -f "$INCUS_EXISTS" ] && exit 0 || exit 1 ;;
+  info) if [ "$2" = "--show-log" ]; then
+          echo 'lxc victorialogs1 20261129103416.908 WARN     attach - No security context received'
+          echo 'lxc victorialogs1 20261129103421.223 ERROR    start - Failed to run: mount: /var/lib/victorialogs-loc: permission denied'
+          exit 0
+        fi
+        [ -f "$INCUS_EXISTS" ] && exit 0 || exit 1 ;;
   list) if [ "$3" = "-c" ]; then echo RUNNING; else echo "$2"; fi; exit 0 ;;
   config) if [ "$2" = get ]; then
             case "$4" in
@@ -52,6 +57,10 @@ case "$1" in
   snapshot) echo "INCUS: snapshot $2 $3" >> "$W/log"; exit 0 ;;
   # инъекция провала: с ней проверяется ветка отката (без неё пересоздание всегда успешно)
   create) [ -n "${INCUS_CREATE_FAIL:-}" ] && { echo "Error: Image \"leap16-base\" not found" >&2; exit 1; }; exit 0 ;;
+  start) if [ -n "${INCUS_START_FAIL:-}" ]; then
+           n=$(cat "$W/startcalls" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$W/startcalls"
+           if [ "$n" -le 1 ]; then echo "Error: Failed to run: start failed" >&2; exit 1; fi
+         fi; exit 0 ;;
   *) exit 0 ;;
 esac
 EOF
@@ -90,7 +99,7 @@ uidhost() { bash -c ". '$REPO/servers/skld00/lib.sh'; host_owner victorialogs1 '
 hashfile() { printf 'состав=%s скаляры=%s' "$(hcomp "$1")" "$(hscal "$1")"; }
 seq_of()  { grep -oE "$1" "$W/log" 2>/dev/null | tr '\n' '|'; }
 say()     { printf '\n=== %s\n' "$*"; }
-stage()   { rm -f "$W/log" "$W/snaps" "$W/zsnaps"; }
+stage()   { rm -f "$W/log" "$W/snaps" "$W/zsnaps" "$W/startcalls"; }
 
 say "1. синтаксис + «инстанса нет»: в отчёте — план создания"
 bash -n "$R" && echo "    bash -n: ок"
@@ -208,6 +217,19 @@ check "7б: старый поднят"                "yes" "$(grep -qE 'INCUS: 
 has   "7б: данные откатаны"              "ZFS: rollback"      "$W/log"
 has   "7б: причина из create — в отчёте" "откат выполнен; причина: create:" "$S/state/status"
 has   "7б: в причине — текст incus"      "Image"              "$S/state/status"
+
+say "7в. старт нового инстанса падает → журнал сохраняется ДО отката (инстанс будет снесён)"
+printf '1 %s %s\n' 3333333333333333 "$(hscal "$SERV")" > "$S/state/applied/victorialogs1"
+stage; rm -f "$S/state/failed-victorialogs1.log"
+INCUS_START_FAIL=1 bash "$R" > "$W/out" 2>&1; rc7v=$?
+grep -E "start не удался|журнал инстанса сохранён|откат" "$W/out" | sed 's/^/    /'
+check "7в: код возврата не 0"                  "1"   "$rc7v"
+has   "7в: причина в отчёте — start"           "откат выполнен; причина: start:" "$S/state/status"
+check "7в: файл улик создан"                   "yes" "$([ -s "$S/state/failed-victorialogs1.log" ] && echo yes || echo no)"
+has   "7в: в файле — журнал lxc"               "No security context received" "$S/state/failed-victorialogs1.log"
+has   "7в: в файле — строка ошибки старта"     "ERROR    start - Failed to run" "$S/state/failed-victorialogs1.log"
+has   "7в: путь к файлу назван в логе деплоя"  "failed-victorialogs1.log"  "$W/out"
+has   "7в: откат выполнен (старый поднят)"     "откат успешен"             "$W/out"
 
 say "8. файл отчёта (/var/lib/lxc-update/status)"
 sed 's/^/    /' "$S/state/status" 2>/dev/null
