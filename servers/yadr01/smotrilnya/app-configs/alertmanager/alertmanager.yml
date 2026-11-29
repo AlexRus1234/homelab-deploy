@@ -5,13 +5,13 @@
 # вебхук на хостовый 127.0.0.1 изнутри контейнера не дойдёт. Приёмник
 # (matrix-alertmanager-receiver-loc) слушает 0.0.0.0:12345, путь /alerts/<room-id>.
 #
+# Внешний адрес для ссылок в уведомлениях задаётся НЕ здесь: в конфиге Alertmanager такого
+# ключа нет (схема его отвергает), а нужен он флагом --web.external-url — он прописан в
+# quadlets/04-alertmanager.container. Без флага в сообщениях Matrix ссылка Silence ведёт на
+# имя контейнера вида http://b4be79f2fd63:9093.
+#
 # Комната — «мониторинг», создана ботом @alerts 29.11:
 #   !B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns
-# Без этого Alertmanager подставляет в externalURL имя своего контейнера (b4be79f2fd63:9093),
-# и ссылки «Silence» в сообщениях Matrix ведут в никуда. Ключ — верхнего уровня, не в global
-# (иначе схема alertmanager его не знает и конфиг не загрузится).
-external_url: "http://172.20.6.13:10003"
-
 global:
   resolve_timeout: 5m
 

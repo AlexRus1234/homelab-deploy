@@ -11,6 +11,12 @@ UserNS=keep-id:uid=10001,gid=10001
 
 PublishPort=10003:9093
 
+# Аргументы образа повторяются целиком (podman заменяет CMD, а не дополняет его).
+# --web.external-url: без него Alertmanager подставляет в ссылки уведомлений имя своего
+# контейнера (http://b4be79f2fd63:9093) — в сообщениях Matrix ссылка «Silence» ведёт в никуда.
+# Образ: build/alertmanager, CMD = config.file + storage.path (см. container-build).
+Exec=--config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager --web.external-url=http://172.20.6.13:10003
+
 # Конфиг: маршрут и получатели. Каталог монтируется целиком (не файлом!): rsync при обновлении
 # создаёт новый inode, и файловый bind-mount продолжил бы отдавать контейнеру старую версию —
 # тогда POST /-/reload перечитывал бы старый конфиг. С каталогом новый файл виден сразу.
