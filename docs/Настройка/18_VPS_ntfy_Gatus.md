@@ -148,11 +148,15 @@ external-endpoints:
     group: lab
     token: "<openssl rand -hex 32>"      # им подписывается пуш с ВМ smotrilnya
     heartbeat:
-      interval: 1m
-      grace-period: 3m
+      interval: 3m                       # это и есть grace: пуш раз в минуту, тревога после трёх пропусков
     alerts:
       - type: ntfy
 ```
+
+`grace-period` у внешнего эндпоинта **не существует** — в Gatus 5.x окно задаётся только
+`heartbeat.interval` (минимум 10s), а неизвестные ключи молча игнорируются. Симптом ошибки:
+`heartbeat: no update received within 1m0s` — значит интервал остался минутным, и тревога сработает
+на любом пропуске одного такта.
 
 ```sh
 cd /opt/gatus && docker compose up -d
