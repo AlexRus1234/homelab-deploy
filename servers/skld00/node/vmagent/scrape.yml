@@ -16,6 +16,19 @@ global:
   scrape_timeout: 5s
 
 scrape_configs:
+  # Контейнеры Incus одной точкой: /1.0/metrics отдаёт метрики демона и всех инстансов
+  # (incus_boot_time_seconds, incus_cpu_seconds_total, incus_memory_*, incus_network_*).
+  # Проверено 30.11: https://172.20.50.1:10000/1.0/metrics отвечает 200 без клиентского
+  # сертификата. Сертификат демона самоподписанный, поэтому проверка отключена ТОЧЕЧНО и только
+  # для loopback-цели — наружу этот скрейп не ходит.
+  - job_name: incus
+    scheme: https
+    metrics_path: /1.0/metrics
+    tls_config:
+      insecure_skip_verify: true
+    static_configs:
+      - targets: ["127.0.0.1:10000"]
+        labels: {host: "SKLD00"}
   - job_name: node
     static_configs:
       - targets: ["127.0.0.1:9100"]
