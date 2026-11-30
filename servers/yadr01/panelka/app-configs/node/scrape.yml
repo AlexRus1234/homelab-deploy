@@ -15,11 +15,10 @@ scrape_configs:
     static_configs:
       - targets: ["127.0.0.1:9100"]
         labels: {instance: "panelka", host: "panelka"}
-
-  # Джоба podman здесь ПОКА ВЫКЛЮЧЕНА: пакет prometheus-podman-exporter-loc на этой ВМ ещё не
-  # установлен, и пустая цель дала бы up{job="podman"} == 0 → TargetDown, а он с 15.4 уходит
-  # в Matrix. Включить (раскомментировать блок) вместе с установкой пакета:
-  #   - job_name: podman
-  #     static_configs:
-  #       - targets: ["127.0.0.1:9882"]
-  #         labels: {instance: "panelka", host: "panelka"}
+  # Включена после установки prometheus-podman-exporter-loc: экспортёр слушает 127.0.0.1:9882
+  # под app-runner, Linger=yes. Пока пакета не было, джоба была выключена — пустая цель давала
+  # up{job="podman"} == 0 → TargetDown, а он с 15.4 уходит в Matrix.
+  - job_name: podman
+    static_configs:
+      - targets: ["127.0.0.1:9882"]
+        labels: {instance: "panelka", host: "panelka"}
