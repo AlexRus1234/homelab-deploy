@@ -6,7 +6,7 @@
 | Файл в репозитории | Куда на ВМ | Права |
 | :--- | :--- | :--- |
 | `node_exporter.conf` | `/etc/conf.d/node_exporter-loc` | 0644 root |
-| `podman-exporter-args` | `~app-runner/.config/prometheus-podman-exporter-loc/args` | от `app-runner` |
+| `podman-exporter-args` | `~app-runner/.config/prometheus-podman-exporter-loc/args` | от `app-runner`; **пока не применяется** — пакета в репозитории нет |
 | `vmagent.conf` | `/etc/conf.d/vmagent-loc` | 0644 root |
 | `scrape.yml` | `/etc/vmagent-loc/scrape.yaml` | 0644 root |
 | `vector.yaml` | `/etc/vector-loc/vector.yaml` | 0644 root |
@@ -42,7 +42,7 @@ systemctl --user enable --now prometheus-podman-exporter-loc     # от app-runn
 
 ```sh
 ping -c1 -W2 172.20.50.100                                   # путь до склада есть
-ss -ltn | grep -E ':(9100|9882|8429)'                     # только 127.0.0.1
+ss -ltn | grep -E ':(9100|8429)'                          # только 127.0.0.1
 systemctl is-active node_exporter-loc vector-loc vmagent-loc
 curl -s 127.0.0.1:8429/targets | head -c 300              # оба таргета up
 curl -s 127.0.0.1:8429/api/v1/targets 2>/dev/null | head -c 200
@@ -64,3 +64,5 @@ curl -s "http://172.20.50.100:8428/api/v1/query?query=node_uname_info%7Bhost%3D%
 - **textfile-коллектор** — его каталог наполняют скрипты контура, а на этой ВМ таких нет.
 - **`0.0.0.0` у экспортёров** — запрещено: источники метрик не выставляются в сеть, их
   забирает агент на том же узле.
+- **Джоба podman** — не включена: пакета `prometheus-podman-exporter-loc` в репозитории нет
+  (в Arch только AUR). Включится вместе с пакетом, иначе `TargetDown` будет врать в Matrix.

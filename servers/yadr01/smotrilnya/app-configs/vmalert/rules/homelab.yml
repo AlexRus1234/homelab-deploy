@@ -1,5 +1,6 @@
 # Правила алертинга. Считает vmalert, читая данные из VictoriaMetrics на SKLD00,
-# отправляет в Alertmanager; получатель там нулевой (Matrix-бота в этой ВМ нет).
+# отправляет в Alertmanager; получатель там — мост в Matrix (quadlet 05-matrix-receiver),
+# поэтому лишние правила и пустые цели видны людям, а не только в UI.
 #
 # В правилах только те метрики, которые точно существуют: up (создаёт сам vmagent),
 # probe_success (blackbox) и node_filesystem_* (node_exporter). Имена метрик vmagent

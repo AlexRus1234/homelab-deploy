@@ -6,6 +6,15 @@
 #
 # Интервал 30s/5s — как у остальных узлов: панели считают rate по этим рядам.
 # Диски и ZFS не скребём: это ВМ, у неё нет ни SMART, ни пула.
+#
+# Джобы podman здесь НЕТ: пакета prometheus-podman-exporter-loc в репозитории не существует
+# (в апстриме Arch тоже, только AUR), а цель-пустышка даёт up{job="podman"} == 0 → алерт
+# TargetDown, который с 15.4 уходит в Matrix. Включать эту джобу — после того как пакет
+# появится в репозитории: добавить блок
+#   - job_name: podman
+#     static_configs:
+#       - targets: ["127.0.0.1:9882"]
+#         labels: {instance: "obshaga", host: "obshaga"}
 global:
   scrape_interval: 30s
   scrape_timeout: 5s
@@ -16,7 +25,3 @@ scrape_configs:
       - targets: ["127.0.0.1:9100"]
         labels: {instance: "obshaga", host: "obshaga"}
 
-  - job_name: podman
-    static_configs:
-      - targets: ["127.0.0.1:9882"]
-        labels: {instance: "obshaga", host: "obshaga"}
