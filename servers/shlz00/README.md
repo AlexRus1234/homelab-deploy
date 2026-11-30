@@ -74,3 +74,33 @@ outputs:
 | ICMP = 0 без ошибок в логе | firewall режет исходящий ICMP | `nft list ruleset` на узле |
 | в VL нет `host:SHLZ00` | Vector не видит файлы | `journalctl -u vector-loc -n 30`; маска `eve-*.json` против фактических имён |
 | `vector-loc` падает на `validate` | нет `/etc/vector-loc/vector.yaml` (пакет его не поставляет, только объявляет backup) | файл кладёт `apply.sh` |
+
+## IDS: Suricata + CrowdSec (app-configs/ids/)
+
+До этой настройки Suricata стояла без правил (`0 signatures processed`), с `HOME_NET` вида «весь приват»
+и слушала LAN-порт, а CrowdSec читал одиночный `eve.json`, который после включения ротации исчез.
+
+| Файл | Что делает |
+| :--- | :--- |
+| `app-configs/ids/apply-ids.sh` | идемпотентно правит `~/uCPE/suricata/etc/suricata.yaml` (HOME_NET, types), `docker-compose.yml` (`-i enp6s0` — WAN), `/etc/crowdsec/acquis.yaml` (глоб `eve-*.json`); проверяет конфиг `suricata -T` и откатывает при ошибке |
+| `app-configs/ids/suricata-update.service` + `.timer` | ежедневно 04:30 (+до 30 мин разброса) `suricata-update --no-test` внутри контейнера и `suricatasc -c reload-rules` |
+
+Порядок:
+
+```sh
+cd /tmp/shlz00/app-configs/ids
+DRY_RUN=1 sudo ./apply-ids.sh          # посмотреть, что изменится
+sudo ./apply-ids.sh                    # применить (с бэкапами *.bak-ids и проверкой -T)
+cd ~/uCPE/suricata && docker compose up -d   # пересоздать контейнер: сменился -i на WAN
+docker exec suricata suricata-update --no-test
+docker exec suricata suricatasc -c reload-rules || docker restart suricata
+sudo systemctl restart crowdsec
+sudo cp /tmp/shlz00/app-configs/ids/suricata-update.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now suricata-update.timer
+```
+
+Проверки: `docker logs suricata --tail 20` → `N signatures processed` вместо нуля; `cscli alerts list`;
+`ls -la /var/log/ids-ram/suricata/` → растёт `eve-ГГГГММДД-ЧЧ.json`; в VictoriaLogs `host:SHLZ00`.
+
+Что выключено осознанно: `payload` в `alert` (раздувает логи, без PCAP-разбора бесполезен),
+`http-body`/`files` (объём), тип `stats` в eve (отдельный `stats.log` уже отключён).

@@ -1,0 +1,19 @@
+[Unit]
+# Обновление правил Suricata из ET Open внутри работающего контейнера.
+#
+# Зачем таймер: правила стареют — без обновления IDS ловит только те атаки, что были
+# известны на момент установки. suricata-update пишет в /var/lib/suricata/rules,
+# который смонтирован из ~/uCPE/suricata/lib и переживает пересоздание контейнера.
+Description=Обновление правил Suricata (ET Open)
+Documentation=https://suricata-update.readthedocs.io/
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# --no-test: не запускать тестовый прогон движка (иначе минута CPU на роутере).
+ExecStart=/usr/bin/docker exec suricata suricata-update --no-test
+# Перечитывание правил без потери счётчиков: unix-сокет смонтирован в /var/run/suricata.
+# Если сокет недоступен (юнит suricatasc не поднят), перезапуск сделает владелец вручную.
+ExecStartPost=-/usr/bin/docker exec suricata suricatasc -c reload-rules
+TimeoutStartSec=15min
