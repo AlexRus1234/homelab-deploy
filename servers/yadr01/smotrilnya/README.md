@@ -59,6 +59,21 @@ vmalert держит состояние алертов в памяти и пос
 перечитывания, но шаг 7b `sync-state.sh` перезапускает его сам, если в пуше менялся
 `app-configs/matrix-receiver/`.
 
+## Дашборды
+
+Provisioning из git (`app-configs/grafana/provisioning/dashboards/`), правки в UI не переживают
+рестарт (`allowUiUpdates=false`).
+
+| Файл | Что |
+| :--- | :--- |
+| `smotrilnya-overview.json` | прежний обзор наблюдаемости (ряды этой ВМ) |
+| `homelab-overview.json` | сводный: узлы (up по host/job), контейнеры, probe, load/память/корень, ZFS (ARC, пул, датасеты), SMART (температуры, износ, статус), отдельная строка `pve_*` для гипервизоров Proxmox |
+
+**Панели логов нет:** в образе Grafana нет плагина `victoriametrics-logs-datasource` (проверено —
+в `/var/lib/grafana/plugins` пусто, из bundled-модулей только grafana/prometheus и т.п.). Чтобы
+добавить панель, нужно собрать образ с `GF_INSTALL_PLUGINS` — это `container-build`, зона владельца.
+Данные логов в VictoriaLogs при этом собираются (`host:"<узел>"`), их видно в его собственном UI.
+
 ## Порты (нумерация этой ВМ, от 10000)
 
 | Порт | Юнит | Что |
