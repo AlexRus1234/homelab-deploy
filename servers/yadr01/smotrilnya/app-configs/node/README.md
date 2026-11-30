@@ -63,3 +63,15 @@
 # Проверено на живой паре ВМ↔VPS (29.11): такт раз в минуту → «сторож принял heartbeat (HTTP 200)»;
 # после `docker compose stop gatus` на VPS — «сторож НЕ принял heartbeat (HTTP 502)» (502 отдаёт
 # Caddy: домен жив, бэкенда нет) → «эскалация доставлена в ntfy (HTTP 200)», пуш в телефон пришёл.
+
+# --- грабля: путь конфига зависит от семьи пакета -----------------------------
+#
+# На этой ВМ (MicroOS/openSUSE) юнит пакета читает /etc/sysconfig/node_exporter-loc,
+# а на узле skld00 (Arch) — /etc/conf.d/node_exporter-loc. Если положить файл «не по той»
+# семье, юнит стартует с ПУСТЫМИ аргументами и падает в цикл Restart=always: в статусе
+# видно SubState=auto-restart и растущий NRestarts (на живой ВМ было 4691 рестарт),
+# а в журнале — обычный список коллекторов и "Listening on", без единой ошибки.
+# Проверка, которая сразу отличает это: `systemctl cat node_exporter-loc | grep EnvironmentFile`.
+#
+# Проверено 30.11: после установки файла в /etc/sysconfig экспортёр поднялся на [::]:9100,
+# up{host="smotrilnya",job="node"} стал 1, висевший TargetDown ушёл в resolved.
