@@ -26,6 +26,14 @@ transforms:
       # не извлекаются, а _time_field=timestamp в VictoriaLogs не работает (у него нет .timestamp).
       # parse_json! заменяет событие разобранным объектом EVE.
       . = parse_json!(.message)
+      # Мусор от оборудования провайдера: DEC Loopback (ethertype 0x9000), кадры каждые 2 секунды
+      # на WAN. Suricata не разбирает их и пишет alert «SURICATA Ethertype unknown» (sid 2200121) —
+      # проверено tcpdump: это Loopback-кадры чужого оборудования, не атака. В VictoriaLogs
+      # и в CrowdSec такие записи бесполезны, поэтому отбрасываем; в eve.json они остаются.
+      sid = to_int(.alert.signature_id) ?? 0
+      if sid == 2200121 {
+        abort
+      }
       # journald-сорса здесь нет: поле host задаём явно, иначе стрим в VL будет без узла.
       .host = "SHLZ00"
       .job = "suricata"
