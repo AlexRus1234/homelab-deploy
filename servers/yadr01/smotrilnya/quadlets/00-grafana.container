@@ -27,7 +27,10 @@ Volume=/var/lib/grafana:/var/lib/grafana:Z
 # Provisioning (datasource + dashboards) и env-файл с секретами лежат в /opt/appdata/config/grafana
 # (rsync из app-configs, .env сюда не попадает — он gitignored и создаётся на ВМ руками).
 Volume=/opt/appdata/config/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+# Секреты (client_id/client_secret) — в этом файле, он gitignored и правится руками.
 EnvironmentFile=/opt/appdata/config/grafana/grafana.env
+# Несекретная часть SSO — из git. Читается вторым, поэтому перекрывает значения выше.
+EnvironmentFile=-/opt/appdata/config/grafana/grafana.env.oauth
 
 HealthCmd=wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
 
