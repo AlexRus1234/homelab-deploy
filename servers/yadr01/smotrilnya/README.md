@@ -104,7 +104,9 @@ EOF'
    Redirect URI: `https://grafana.smotrilnya.yadr01.internal/login/generic_oauth`;
    Client type `confidential`; Scopes по умолчанию (`openid profile email`).
    Группа `Grafana Admins` — для тех, кто должен получить Admin.
-2. **Точные эндпоинты** не угадывать, а взять из discovery:
+2. **Точные эндпоинты** не угадывать, а взять из discovery (проверено 30.11 для слага `grafana`):
+   authorize/token/userinfo — общие `/application/o/…`, а не `/o/<slug>/…`; слаг только в issuer
+   и `end-session`.
    `curl -s https://authentic.yadr00.internal/application/o/<slug>/.well-known/openid-configuration`
    → `authorization_endpoint`, `token_endpoint`, `userinfo_endpoint`, `end_session_endpoint`.
 3. **grafana.env** на ВМ: заполнить `GF_AUTH_GENERIC_OAUTH_*` из шаблона, затем
