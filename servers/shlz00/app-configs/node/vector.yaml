@@ -16,6 +16,13 @@ sources:
     # Позицию помнит чекпойнт в data_dir, поэтому перезапуск не даёт дублей.
     ignore_older_secs: 10800
     read_from: beginning
+    # Без этого каждая строка EVE-лога попадает в VictoriaLogs одной строкой в _msg:
+    # поля src_ip/event_type/alert.* не извлекаются, _time_field=timestamp не работает.
+    # Проверено на живых событиях: с кодеком json запись разбирается на поля.
+    decoding:
+      codec: json
+    framing:
+      method: newline_delimited
 
 transforms:
   normalize:
