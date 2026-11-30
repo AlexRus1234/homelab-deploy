@@ -20,6 +20,10 @@ transforms:
     type: remap
     inputs: ["journald"]
     source: |
+      # host: journald-сорс заполняет его из _HOSTNAME, то есть фактическим именем машины.
+      # Обе ВМ зовутся одинаково (archvm), а дашборды и запросы отбирают по host="panelka" —
+      # поэтому метка ставится здесь явно и перекрывает машинную.
+      .host = "panelka"
       .unit = .SYSLOG_IDENTIFIER
 
 sinks:
