@@ -116,9 +116,25 @@ EOF'
    wildcard `*.smotrilnya.yadr01.internal` в dnsmasq/Intermasq; Caddy — маршрут на `172.20.6.13:10000`
    с сертификатом Step-CA. Проверка: `resolvectl query grafana.smotrilnya.yadr01.internal`.
 
-Проверено на 30.11: `https://grafana.smotrilnya.yadr01.internal` не резолвится (000), Caddy-маршрута нет;
-Authentik жив (`http://172.20.5.4:9000/-/health/live/` → 200), Grafana отвечает на `172.20.6.13:10000`
-(`/api/health` → 200). То есть остались шаги 1–4, они в зоне владельца.
+**Состояние на 30.11 — работает.** Домен `grafana.smotrilnya.yadr01.internal` → Caddy `172.20.6.2`,
+сертификат Step-CA; SSO через Authentik включён (`/login` содержит кнопку Authentik,
+`/login/generic_oauth` → 302 на `authentic.yadr00.internal/application/o/authorize/`).
+
+Разделение конфигурации SSO:
+- несекретная часть (адреса, scopes, роль) — в git, `app-configs/grafana/grafana.env.oauth`,
+  монтируется вторым `EnvironmentFile` (читается после `grafana.env` и перекрывает его);
+- секреты (`CLIENT_ID`, `CLIENT_SECRET`) — только в `grafana.env` на ВМ, в git не попадают.
+
+Две ловушки, на которых спотыкались:
+1. **quadlet не поддерживает `EnvironmentFile=-/path`** — дефис попадает в путь, podman ищет
+   `…/systemd/-/opt/…` и падает с кодом 125. Только полный путь без префикса.
+2. **У Authentik authorize/token/userinfo общие** (`/application/o/...`), слаг только в `issuer`
+   и `end-session`; Redirect URI в провайдере должен совпадать посимвольно —
+   `https://grafana.smotrilnya.yadr01.internal/login/generic_oauth`, и это поле Redirect URI,
+   а не Logout URI.
+
+Роль: пока один пользователь — `ROLE_ATTRIBUTE_PATH='Admin'`. Маппинг через группу Authentik
+оставлен закомментированным: он работает только если провайдер отдаёт claim `groups` в userinfo.
 
 ## Дашборды
 
