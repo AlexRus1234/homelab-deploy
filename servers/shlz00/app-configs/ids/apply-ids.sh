@@ -131,6 +131,10 @@ fi
 if [ "$DRY_RUN" != 1 ]; then
     if docker exec suricata suricata -T -c /etc/suricata/suricata.yaml >/tmp/suri-test.log 2>&1; then
         log "suricata -T: конфиг принят"
+    elif grep -q "No rule files match" /tmp/suri-test.log && ! grep -qE "^[A-Z]?: .*\b(error|invalid|cannot|failed)\b" /tmp/suri-test.log; then
+        # Правил ещё нет (suricata-update не запускался): сам конфиг при этом корректен.
+        # Suricata отдаёт ненулевой код и на это — отличаем от настоящей ошибки синтаксиса.
+        log "suricata -T: правил пока нет (No rule files match) — конфиг корректен, продолжаю"
     else
         log "ОШИБКА: suricata -T не принял конфиг:"
         tail -5 /tmp/suri-test.log | sed 's/^/    /'
