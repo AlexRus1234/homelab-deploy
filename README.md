@@ -175,8 +175,9 @@ homelab-deploy/
     │           │   ├── docker.yaml
     │           │   ├── proxmox.yaml
     │           │   └── homepage.env.example
-    │           └── memos/
-    │               └── .keep
+    │           ├── memos/
+    │           │   └── .keep
+    │           └── node/                # агенты наблюдаемости: экспортёры, vmagent, vector
     │
     ├── yadr01/
     │   ├── panelka/
@@ -187,13 +188,14 @@ homelab-deploy/
     │   │   └── app-configs/
     │   │       ├── nora/
     │   │       │   └── nora.env.example
-    │   │       └── khrazhevnik/
-    │   │           └── khrazhevnik.env.example
+    │   │       ├── khrazhevnik/
+    │   │       │   └── khrazhevnik.env.example
+    │   │       └── node/            # агенты наблюдаемости: экспортёры, vmagent, vector
     │   │
-    │   └── smotrilnya/            # ВМ мониторинга: Grafana, vmagent, vmalert, blackbox, alertmanager
+    │   └── smotrilnya/            # ВМ мониторинга: Grafana, vmagent, vmalert, blackbox, alertmanager, приёмник в Matrix
     │       ├── README.md
     │       ├── sync-state.sh
-    │       ├── quadlets/          # пять контейнеров + apps.network (порты 10000–10004)
+    │       ├── quadlets/          # шесть контейнеров + apps.network (порты 10000–10005)
     │       └── app-configs/       # provisioning Grafana, scrape, правила, конфиги хоста (node/)
     │
     └── skld00/                    # bare-metal узел: Incus-склад образов + инстансы

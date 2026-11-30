@@ -189,7 +189,8 @@ EOF
 - Комната «мониторинг»: `!B1ZLgGqlmCs1F61fWkIKcDYAGNvmljWWR2PnBe_osns`, бот `@alerts`.
 - В конфиге она названа коротко (`room-mapping.monitoring`), поэтому URL вебхука читаемый:
   `http://172.20.6.13:10005/alerts/monitoring`.
-- В `alertmanager.yml`: `severity="critical"` → receiver `matrix`, остальное → `null`.
+- В `alertmanager.yml`: получатель один — `matrix`, туда идут все алерты; ветка `severity="critical"`
+  только ускоряет доставку (`group_wait` 10s вместо 30s, повтор раз в час).
 
 ### Приёмка
 

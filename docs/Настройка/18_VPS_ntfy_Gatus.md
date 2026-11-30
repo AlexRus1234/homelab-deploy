@@ -16,7 +16,7 @@
 | Образы в реестре | `build/ntfy:v2.38.3`, `build/gatus:v5.38.0` (теги — `latest` + версия) |
 | Docker и compose-плагин | `docker --version`, `docker compose version` |
 | Маршрут в лабу (Tailscale/Headscale) | `ping -c1 172.20.5.3` — реестр в Caddy LXC на `yadr00` |
-| Имена и A-записи | `ntfy.<домен>`, `gatus.<домен>` (имена назначает владелец) |
+| Имена и A-записи | `ntfy.alexrus1234.ru`, `gatus.alexrus1234.ru` (живые, проверены 29.11) |
 
 Реестр отдаёт **анонимный pull** (Forgejo выдаёт токен без кредов) — `docker login` не нужен.
 Обратная сторона: кто дотянется до реестра, тот и заберёт образы; поэтому вход в лабу — только
@@ -73,7 +73,7 @@ services:
     restart: unless-stopped
     command: serve
     environment:
-      NTFY_BASE_URL: https://ntfy.<домен>          # иначе ссылки в уведомлениях врут
+      NTFY_BASE_URL: https://ntfy.alexrus1234.ru          # иначе ссылки в уведомлениях врут
       NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
       NTFY_AUTH_FILE: /var/lib/ntfy/auth.db        # без него не работают user add / token add
       NTFY_AUTH_DEFAULT_ACCESS: deny-all
@@ -127,7 +127,7 @@ networks:
 ```yaml
 alerting:
   ntfy:
-    url: "https://ntfy.<домен>"
+    url: "https://ntfy.alexrus1234.ru"
     topic: "alerts"
     token: "<токен публикации из ntfy>"
     priority: 5
@@ -165,10 +165,10 @@ cd /opt/gatus && docker compose up -d
 ## 5. Caddy
 
 ```
-ntfy.<домен> {
+ntfy.alexrus1234.ru {
     reverse_proxy 127.0.0.1:2586
 }
-gatus.<домен> {
+gatus.alexrus1234.ru {
     reverse_proxy 127.0.0.1:18080
 }
 ```
@@ -212,7 +212,7 @@ upstream на ntfy.sh для iOS; иначе пуш придёт с задерж
 | Gatus видит ntfy изнутри | `cd /opt/gatus && docker compose exec gatus wget -qO- http://ntfy:2586/v1/health` | `{"healthy":true,"role":"active"}` (таймаут → нет общей сети, см. §7) |
 | пуш принят | `curl -X POST -H "Authorization: Bearer <token>" '127.0.0.1:18080/api/v1/endpoints/lab_brain/external?success=true'` | `200` (неверный токен → `401`, GET → `405`) |
 | молчание ловится | остановить heartbeat на ВМ и подождать 3 мин | push в телефон; после возобновления — «resolved» |
-| внешний вход | `curl -s https://ntfy.<домен>/v1/health` | `200` через Caddy |
+| внешний вход | `curl -s https://ntfy.alexrus1234.ru/v1/health` | `200` через Caddy |
 
 ## 7. Грабли (все проверены на собранных образах)
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=Alertmanager (группировка и хранение алертов, получатель нулевой)
+Description=Alertmanager (группировка и хранение алертов, получатель — приёмник в Matrix)
 After=network-online.target
 
 [Container]

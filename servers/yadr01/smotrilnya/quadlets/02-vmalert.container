@@ -18,7 +18,8 @@ Exec=/usr/local/bin/vmalert -rule=/etc/vmalert/rules/*.yml -datasource.url=http:
 PublishPort=10002:8880
 
 # Правила лежат в git (app-configs/vmalert/rules → /opt/appdata/config/vmalert/rules).
-# Каталог монтируется целиком: новый .yml в гите подхватывается перезапуском юнита.
+# Каталог монтируется целиком: новый .yml в гите подхватывается шагом 7 sync-state.sh
+# (GET /-/reload), без перезапуска — рестарт сбрасывает состояние активных алертов.
 Volume=/opt/appdata/config/vmalert:/etc/vmalert:ro,Z
 
 HealthCmd=wget --no-verbose --tries=1 --spider http://127.0.0.1:8880/health || exit 1
