@@ -59,6 +59,32 @@ vmalert держит состояние алертов в памяти и пос
 перечитывания, но шаг 7b `sync-state.sh` перезапускает его сам, если в пуше менялся
 `app-configs/matrix-receiver/`.
 
+## SSO Grafana через Authentik (15.4, п. 4.8)
+
+Шаблон переменных — `app-configs/grafana/grafana.env.example`, рабочий файл `grafana.env` на ВМ
+(gitignored). `AUTO_LOGIN` не включаем: локальный admin остаётся запасным входом.
+
+Порядок:
+
+1. **Authentik** (`https://authentic.yadr00.internal`, API/интерфейс на `172.20.5.4:9000`):
+   Providers → Create → **OAuth2/OpenID Provider**; Application → Create (slug, например `grafana`);
+   Redirect URI: `https://grafana.smotrilnya.yadr01.internal/login/generic_oauth`;
+   Client type `confidential`; Scopes по умолчанию (`openid profile email`).
+   Группа `Grafana Admins` — для тех, кто должен получить Admin.
+2. **Точные эндпоинты** не угадывать, а взять из discovery:
+   `curl -s https://authentic.yadr00.internal/application/o/<slug>/.well-known/openid-configuration`
+   → `authorization_endpoint`, `token_endpoint`, `userinfo_endpoint`, `end_session_endpoint`.
+3. **grafana.env** на ВМ: заполнить `GF_AUTH_GENERIC_OAUTH_*` из шаблона, затем
+   `systemctl --user restart 00-grafana` (quadlet) и проверка: `curl -s -o /dev/null -w '%{http_code}'
+   https://grafana.smotrilnya.yadr01.internal/login` → 200.
+4. **Домен** (зона владельца): `grafana.smotrilnya.yadr01.internal` → `172.20.6.2` (Caddy),
+   wildcard `*.smotrilnya.yadr01.internal` в dnsmasq/Intermasq; Caddy — маршрут на `172.20.6.13:10000`
+   с сертификатом Step-CA. Проверка: `resolvectl query grafana.smotrilnya.yadr01.internal`.
+
+Проверено на 30.11: `https://grafana.smotrilnya.yadr01.internal` не резолвится (000), Caddy-маршрута нет;
+Authentik жив (`http://172.20.5.4:9000/-/health/live/` → 200), Grafana отвечает на `172.20.6.13:10000`
+(`/api/health` → 200). То есть остались шаги 1–4, они в зоне владельца.
+
 ## Дашборды
 
 Provisioning из git (`app-configs/grafana/provisioning/dashboards/`), правки в UI не переживают
