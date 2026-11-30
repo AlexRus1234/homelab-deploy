@@ -69,25 +69,15 @@ Provisioning из git (`app-configs/grafana/provisioning/dashboards/`), прав
 | `smotrilnya-overview.json` | прежний обзор наблюдаемости (ряды этой ВМ) |
 | `homelab-overview.json` | сводный: узлы (up по host/job), контейнеры, probe, load/память/корень, строка гипервизоров Proxmox, ZFS (ARC, пул, датасеты), SMART (температуры, износ, статус) |
 
-**Панели логов нет:** в образе Grafana нет плагина `victoriametrics-logs-datasource` (проверено —
-в `/var/lib/grafana/plugins` пусто, из bundled-модулей только grafana/prometheus и т.п.). Чтобы
-добавить панель, нужно собрать образ с `GF_INSTALL_PLUGINS` — это `container-build`, зона владельца.
-Данные логов в VictoriaLogs при этом собираются (`host:"<узел>"`), их видно в его собственном UI.
+**Проверено на образе `68d1c7408c59` (30.11):** datasource `prometheus` в образе есть
+(`/usr/share/grafana/data/plugins-bundled`: prometheus, loki, influxdb, elasticsearch, postgresql,
+mysql, tempo, zipkin…). Прогон дашборда через сам Grafana (`/api/datasources/proxy/uid/victoriametrics`)
+дал данные по всем 20 запросам панелей.
 
-### Имена метрик Proxmox (проверено на живом складе)
-
-Передатчик Proxmox пишет в VictoriaMetrics измерениями InfluxDB, поэтому имена не `pve_*`:
-`cpustat_*` (cpu, avg1/5/15, idle, iowait), `memory_*` (memused, memtotal, memavailable, arcsize),
-`blockstat_*` (blocks, used, bavail, per), `nics_*` (receive, transmit), `system_*` (uptime, status,
-cpu, maxmem, disk), `ballooninfo_*`, плюс `proxmox-support_*`.
-
-Разделение по метке `object`: `nodes` (метка `host` = узел), `qemu`/`lxc` (метки `host` = имя гостя,
-`nodename` = узел, `vmid`), `storages` (метка `host` = хранилище).
-
-Две ловушки:
-- `system_status` всегда `0` — строковый enum в InfluxDB-передатчике не кодируется; «работает ли гость»
-  определяется по `system_uptime{object=~"qemu|lxc"} > 0`;
-- `memory_arcsize`/`arcmax` на гипервизорах приходят в мегабайтах, а `node_zfs_arc_size` с SKLD00 — в байтах.
+**Панели логов нет:** плагина `victoriametrics-logs-datasource` в образе нет и в bundled-наборе его
+не будет — он ставится только отдельно. Варианты: `GF_INSTALL_PLUGINS` в quadlet (тянет zip с
+grafana.com при первом старте, нужен выход в интернет) либо панель не делать. Пока дашборд без логов;
+данные при этом собираются, их видно в собственном UI VictoriaLogs.
 
 ## Порты (нумерация этой ВМ, от 10000)
 
