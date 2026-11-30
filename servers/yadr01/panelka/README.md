@@ -56,6 +56,9 @@ ping -c1 -W2 172.21.6.100                                      # путь до �
 
 Со склада: `up{host="panelka"}` = `job=node` и `job=podman`; логи — `host:"panelka"` в VictoriaLogs.
 
+Проверено 30.11: `up{node}=1`, `up{podman}=1`, `podman_container_info` — 2 контейнера (nora,
+khrazhevnik), журнал идёт с `host="panelka"`, p2p до склада 1.1 мс.
+
 ## Грабли
 
 - **Нет p2p — нет метрик.** Если плечо `172.21.6.230` не поднято, `vmagent` копит очередь на диске
