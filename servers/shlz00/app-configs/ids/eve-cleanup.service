@@ -1,0 +1,16 @@
+[Unit]
+# Удаление отработанных eve-логов Suricata из RAM-диска /var/log/ids-ram/suricata.
+#
+# Зачем: tmpfs объявлен как size=512M, а один eve.json вырос до 462 МБ за 9 дней.
+# После перехода на почасовую ротацию Vector забирает файл в VictoriaLogs за секунды,
+# и держать его в RAM дальше незачем — память роутера нужна Suricata.
+#
+# Порог 180 минут согласован с vector.yaml (ignore_older_secs: 10800): файл удаляется
+# только после того, как его точно прочитали.
+Description=Чистка отработанных eve-логов Suricata (RAM-диск)
+Documentation=file:///etc/vector-loc/vector.yaml
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/find /var/log/ids-ram/suricata -maxdepth 1 -type f -name 'eve-*.json' -mmin +180 -delete
+# Ничего не пишем в журнал на каждый час: успех виден по размеру каталога.

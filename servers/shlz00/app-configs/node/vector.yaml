@@ -1,0 +1,48 @@
+# Vector на роутере SHLZ00: IDS-логи Suricata из RAM-диска → VictoriaLogs.
+#
+# Что было: sink blackhole — логи собирались и выбрасывались, tmpfs рос до 512 МБ
+# (eve.json 462 МБ за 9 дней). Что стало: Suricata пишет почасовые файлы eve-ГГГГММДД-ЧЧ.json,
+# Vector их забирает, таймер ids/eve-cleanup.timer удаляет отработанные старше 3 часов.
+#
+# Метка host="SHLZ00" обязательна: по ней ищут в UI VictoriaLogs (host:SHLZ00) и строятся стримы.
+data_dir: "/var/lib/vector-loc"
+
+sources:
+  ids_suricata:
+    type: file
+    # Только ротированные файлы: одиночный eve.json больше не пишется (см. suricata.yaml).
+    include: ["/var/log/ids-ram/suricata/eve-*.json"]
+    # Файлы живут 3 часа (чистит таймер) — читаем всё, что ещё не удалено.
+    # Позицию помнит чекпойнт в data_dir, поэтому перезапуск не даёт дублей.
+    ignore_older_secs: 10800
+    read_from: beginning
+
+transforms:
+  normalize:
+    type: remap
+    inputs: ["ids_suricata"]
+    source: |
+      # journald-сорса здесь нет: поле host задаём явно, иначе стрим в VL будет без узла.
+      .host = "SHLZ00"
+      .job = "suricata"
+      # В EVE JSON нет поля message — VictoriaLogs показывает _msg_field как строку события.
+      # Берём event_type (alert/flow/dns/http), чтобы в списке было видно тип события.
+      if !exists(.message) {
+        .message = .event_type
+      }
+
+sinks:
+  victorialogs:
+    type: elasticsearch
+    inputs: ["normalize"]
+    endpoints: ["http://172.20.50.101:9428/insert/elasticsearch/"]
+    api_version: "v8"
+    mode: bulk
+    # VL не отвечает на health-check Elasticsearch — держать его включённым нельзя
+    # (та же ловушка, что на skld00 и obshaga).
+    healthcheck:
+      enabled: false
+    query:
+      _msg_field: message
+      _time_field: timestamp
+      _stream_fields: "host,job,event_type"

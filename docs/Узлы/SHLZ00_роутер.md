@@ -106,7 +106,7 @@
 | Компонент | Роль |
 | :--- | :--- |
 | **RAM-диск для логов** | `tmpfs /var/log/ids-ram tmpfs defaults,size=512M` — SSD не изнашивается |
-| **Zeek (Docker)** | Сетевая телеметрия, путь `~/uCPE/zeek/` |
+| ~~**Zeek (Docker)**~~ | **снят 30.11.2026**: жил 9 дней, но `/var/log/ids-ram/zeek` оставался пустым — телеметрия шла внутрь тома контейнера; второй сенсор дублировал Suricata и в мониторинге не использовался |
 | **Suricata (Docker)** | Обнаружение вторжений (IDS), путь `~/uCPE/suricata/` |
 | **CrowdSec (native)** | Активный бан (IPS): читает логи Suricata → банит в nftables. Баунсер `crowdsec-firewall-bouncer` (nftables mode). Конфиг: `/etc/crowdsec/` |
 
@@ -118,9 +118,11 @@
 | :--- | :--- |
 | **arpwatch** | Слежка за сменой MAC (защита от спуфинга, только управляемый свитч). `journalctl -u arpwatch@enp5s0` |
 | **lldpd** | Топология сети (какой порт свитча). `lldpcli show neighbors` |
-| **Node Exporter** | Метрики для Prometheus, порт `9100` |
+| **node_exporter-loc** | Метрики узла, `127.0.0.1:9100` (в LAN не выставляется), забирает `vmagent-loc` → `172.20.50.100:8428` |
+| **blackbox_exporter-loc** | ICMP-пробы наружу, `127.0.0.1:9115`, юнит с `CAP_NET_RAW` |
+| **vmagent-loc** | Агент метрик узла, `127.0.0.1:8429`, remote write на склад |
 | **iperf3** | Сервер замера скорости, порт `5201` |
-| **Vector** | Забирает логи из RAM-диска. Конфиг `/etc/vector/vector.toml`. `journalctl -u vector -f` |
+| **vector-loc** | Забирает IDS-логи Suricata из RAM-диска и отправляет в VictoriaLogs (`172.20.50.101:9428`), sink `blackhole` убран. Конфиг `/etc/vector-loc/vector.yaml`. `journalctl -u vector-loc -f` |
 | **Etckeeper** | Все конфиги `/etc` под Git — откат `sudo etckeeper vcs checkout /etc/filename`, история `sudo etckeeper vcs log` |
 | **Chrony** | Синхронизация времени |
 
@@ -132,7 +134,8 @@
 | :--- | :--- |
 | Общая нагрузка | `btop` |
 | Работает ли шейпер? | `journalctl -u smart-shaper -f` |
-| Текут ли данные? | `journalctl -u vector -f` |
+| Текут ли данные? | `journalctl -u vector-loc -f` |
+| Занятость RAM-диска | `df -h /var/log/ids-ram` |
 | Кто забанен? | `sudo nft list ruleset \| grep crowdsec` |
 | Соседи по кабелю | `lldpcli show neighbors` |
 | Статус Docker (Zeek/Suricata) | `sudo docker ps` |
@@ -148,3 +151,24 @@
 - [05 — Роутер: NGFW (DNS, QoS, IPS)](../Настройка/05_роутер_NGFW_DNS_QoS_IPS.md)
 - [06 — PKI: Step-CA](../Настройка/06_PKI_Step-CA.md)
 - [07 — Автоматизация DNS и Reverse Proxy](../Настройка/07_автоматизация_DNS_и_прокси.md)
+
+---
+
+## 8. Мониторинг узла (серия 15, п. 4.6)
+
+Конфиги — в репозитории `servers/shlz00/`, на узел попадают прогоном `apply.sh` (агента контура
+на роутере нет: ТЗ 4.6 описывает узел как «вручную»), история `/etc` — в etckeeper.
+
+| Что | Куда | Файл конфига |
+| :--- | :--- | :--- |
+| `node_exporter-loc` | `127.0.0.1:9100` | `/etc/conf.d/node_exporter-loc` |
+| `blackbox_exporter-loc` (модуль `icmp`) | `127.0.0.1:9115` | `/etc/blackbox_exporter-loc/blackbox.yml` |
+| `vmagent-loc` | `127.0.0.1:8429` → `172.20.50.100:8428` | `/etc/conf.d/vmagent-loc`, `/etc/vmagent-loc/scrape.yaml` |
+| `vector-loc` | → `172.20.50.101:9428/insert/elasticsearch/` | `/etc/vector-loc/vector.yaml` |
+| `eve-cleanup.timer` | удаляет `eve-*.json` старше 3 ч | `/etc/systemd/system/eve-cleanup.{service,timer}` |
+
+Ротация `eve.json` — в конфиге самого Suricata (почасовые файлы `eve-%Y%m%d-%H.json`, `stats`
+выключен): без неё одиночный файл за 9 дней занимал 462 МБ из 512 МБ RAM-диска.
+
+Метрики узла: `up{host="SHLZ00"}`, `probe_success{job="probe-icmp"}`; логи: `host:SHLZ00` в UI
+VictoriaLogs. Ожидаемых алертов на роутер нет — только сбор, как в ТЗ.

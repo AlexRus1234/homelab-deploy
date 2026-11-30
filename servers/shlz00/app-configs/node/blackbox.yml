@@ -1,0 +1,23 @@
+# Модули blackbox_exporter-loc на роутере SHLZ00.
+#
+# В отличие от контейнера на smotrilnya (rootless, без CAP_NET_RAW) здесь служба штатно
+# идёт с AmbientCapabilities=CAP_NET_RAW из юнита пакета — поэтому icmp-пробер работает.
+# Проверка: probe_success{job="probe-icmp"} = 1.
+modules:
+  icmp:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: ip4
+      # Только IPv4: цель задана как литеральный IPv4-адрес, fallback не нужен.
+      ip_protocol_fallback: false
+
+  # HTTP-модуль оставлен на будущее: на роутере внешние сервисы не проверяются,
+  # но при переносе проб сюда не придётся править конфиг.
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      preferred_ip_protocol: ip4
+      follow_redirects: true

@@ -1,0 +1,45 @@
+# Скрейп-конфиг vmagent-loc на роутере SHLZ00.
+#
+# Всё скребётся с loopback: node_exporter и blackbox_exporter слушают 127.0.0.1.
+# Метка host="SHLZ00" — по ней фильтруют правила и панели; без неё серии в сводный
+# дашборд не попадут.
+#
+# Интервал 30s/5s — как у остальных узлов флота: правила считают rate() по этим рядам.
+global:
+  scrape_interval: 30s
+  scrape_timeout: 5s
+
+scrape_configs:
+  # Метрики узла: CPU, память, диски, сеть роутера.
+  - job_name: node
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels: {host: "SHLZ00"}
+
+  # Служебные метрики самого blackbox (сколько проверок, ошибки резолва).
+  - job_name: blackbox
+    static_configs:
+      - targets: ["127.0.0.1:9115"]
+        labels: {host: "SHLZ00"}
+
+  # ICMP-пробы наружу: «жив ли путь в интернет», а не «жив ли сервис».
+  # Цели назначает владелец; по умолчанию два публичных ресолвера — их стабильность
+  # не зависит от домашних сервисов. Менять здесь, файл едет из репозитория.
+  - job_name: probe-icmp
+    metrics_path: /probe
+    params:
+      module: [icmp]
+    static_configs:
+      - targets:
+          - 1.1.1.1
+          - 8.8.8.8
+        labels: {host: "SHLZ00"}
+    relabel_configs:
+      # Без релейбла vmagent скребёт сам blackbox, а не цель: адрес цели уходит
+      # в параметр target, ответ приходит как метрики этой цели.
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 127.0.0.1:9115
