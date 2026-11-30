@@ -59,6 +59,37 @@ vmalert держит состояние алертов в памяти и пос
 перечитывания, но шаг 7b `sync-state.sh` перезапускает его сам, если в пуше менялся
 `app-configs/matrix-receiver/`.
 
+## Хуки вебхука из гита (hooks.yaml)
+
+`~app-runner/.config/webhook-loc/hooks.yaml` больше не правится руками: он собирается из шаблона
+`app-configs/webhook/hooks.yaml.tpl` шагом 3b `sync-state.sh`. Секреты в репозиторий не попадают —
+лежат в `~app-runner/.config/webhook-loc/secrets.env` (0600):
+
+```sh
+SYNC_SECRET=<секрет хука Forgejo, тот же, что в настройках вебхука>
+VM_SECRET=<секрет этой ВМ в Intermasq, заголовок X-VM-Secret>
+```
+
+Что даёт шаблон: два хука — `sync-smotrilnya` (деплой, HMAC `X-Gitea-Signature`) и `podman`
+(статус контейнеров для Intermasq, заголовок `X-VM-Secret`, ответ — `podman ps --format json`).
+Второго раньше не было, и Intermasq показывал «Hook not found» с пустым списком контейнеров.
+
+Порядок разовой настройки:
+
+```sh
+sudo -u app-runner sh -c 'umask 077; cat > ~/.config/webhook-loc/secrets.env <<EOF
+SYNC_SECRET=...
+VM_SECRET=...
+EOF'
+# затем любой пуш в main (или ручной вызов хука) — шаг 3b соберёт hooks.yaml
+```
+
+Оговорки:
+- перезапуск `webhook-loc` планируется через `systemd-run --on-active=5`: деплой выполняется
+  самим вебхуком, и прямой restart убил бы собственный HTTP-ответ;
+- **первый пуш после правки `sync-state.sh` прогоняйте дважды**: bash читает скрипт по ходу
+  выполнения, и подмена файла на диске во время работы может оборвать прогон на середине.
+
 ## SSO Grafana через Authentik (15.4, п. 4.8)
 
 Шаблон переменных — `app-configs/grafana/grafana.env.example`, рабочий файл `grafana.env` на ВМ

@@ -43,6 +43,55 @@ else
     echo "Каталог app-configs отсутствует — пропуск шага rsync конфигов."
 fi
 
+# 3b. hooks.yaml вебхука собирается из шаблона в гите + секретов узла.
+#     Зачем: до этого hooks.yaml правился руками на каждом узле, и хуки разъезжались —
+#     на смотрине не оказалось хука `podman`, из-за чего Intermasq не видел контейнеры.
+#     Секреты в репозиторий не кладём: они в ~/.config/webhook-loc/secrets.env (0600).
+#     Если файла секретов нет — деплой не валим, но громко предупреждаем.
+HOOK_TPL=/opt/appdata/config/webhook/hooks.yaml.tpl
+HOOK_SECRETS=$HOME/.config/webhook-loc/secrets.env
+HOOK_DST=$HOME/.config/webhook-loc/hooks.yaml
+WEBHOOK_CHANGED=0
+if [ -f "$HOOK_TPL" ]; then
+    if [ -r "$HOOK_SECRETS" ]; then
+        # shellcheck disable=SC1090
+        . "$HOOK_SECRETS"
+        if [ -z "${SYNC_SECRET:-}" ] || [ -z "${VM_SECRET:-}" ]; then
+            echo "  ПРЕДУПРЕЖДЕНИЕ: в $HOOK_SECRETS нет SYNC_SECRET или VM_SECRET — hooks.yaml не собран" >&2
+        else
+            TMP_HOOKS=$(mktemp)
+            sed -e "s|__SYNC_SECRET__|${SYNC_SECRET}|g" -e "s|__VM_SECRET__|${VM_SECRET}|g" \
+                "$HOOK_TPL" > "$TMP_HOOKS"
+            # Проверка перед подменой: без обоих хуков файл ставить нельзя, иначе деплой
+            # потеряет сам себя (sync) или статус (podman).
+            if ! grep -q "id: sync-smotrilnya" "$TMP_HOOKS" || ! grep -q "id: podman" "$TMP_HOOKS"; then
+                echo "  ОШИБКА: в собранном hooks.yaml нет ожидаемых хуков — оставляю прежний файл" >&2
+            elif cmp -s "$TMP_HOOKS" "$HOOK_DST"; then
+                echo "  webhook: hooks.yaml без изменений"
+            else
+                [ -f "$HOOK_DST" ] && cp "$HOOK_DST" "$HOOK_DST.bak-$(date +%Y%m%d%H%M%S)"
+                install -m 0600 "$TMP_HOOKS" "$HOOK_DST"
+                WEBHOOK_CHANGED=1
+                echo "  webhook: hooks.yaml обновлён из шаблона"
+            fi
+            rm -f "$TMP_HOOKS"
+        fi
+    else
+        echo "  ПРЕДУПРЕЖДЕНИЕ: нет $HOOK_SECRETS — hooks.yaml не собран (см. README ВМ)" >&2
+    fi
+fi
+
+# 3c. Перезапуск webhook отложенный: мы сейчас ВЫПОЛНЯЕМСЯ им, прямой restart убьёт
+#     собственный HTTP-ответ. Транзиентный таймер через systemd-run переживает текущий процесс.
+if [ "$WEBHOOK_CHANGED" = "1" ]; then
+    if systemd-run --user --collect --on-active=5 --unit="webhook-reload-$$" \
+            systemctl --user restart webhook-loc >/dev/null 2>&1; then
+        echo "  webhook: перезапуск запланирован через 5 секунд (новые хуки вступят в силу)"
+    else
+        echo "  ПРЕДУПРЕЖДЕНИЕ: не удалось запланировать перезапуск webhook-loc — выполните: systemctl --user restart webhook-loc" >&2
+    fi
+fi
+
 # 4. Перечитываем демоны
 systemctl --user daemon-reload
 
