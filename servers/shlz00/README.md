@@ -25,6 +25,18 @@
 
 ## Порядок применения
 
+**Как доставить файлы на узел.** Репозиторий читается анонимно по HTTP (Forgejo `172.20.5.2:3000`,
+TLS не настроен — `https://` вернёт `wrong version number`), поэтому клон не требует ни ключа,
+ни токена:
+
+```sh
+sudo git clone --depth 1 http://172.20.5.2:3000/AlexRus1234/homelab-deploy.git /root/homelab-deploy
+sudo git -C /root/homelab-deploy pull      # обновление в будущем
+```
+
+Альтернатива без git — `scp -r servers/shlz00 alexrus1234@SHLZ00:/tmp/`. Пуш с роутера не
+работает (анонимно только чтение) — так и задумано: правки едут из репозитория.
+
 ```sh
 # 1. пакеты (репозиторий pacman-alexrus1234 уже подключён)
 sudo pacman -S --needed node_exporter-loc vmagent-loc vector-loc blackbox_exporter-loc
