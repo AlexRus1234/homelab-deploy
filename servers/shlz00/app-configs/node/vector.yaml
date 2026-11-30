@@ -16,19 +16,16 @@ sources:
     # Позицию помнит чекпойнт в data_dir, поэтому перезапуск не даёт дублей.
     ignore_older_secs: 10800
     read_from: beginning
-    # Без этого каждая строка EVE-лога попадает в VictoriaLogs одной строкой в _msg:
-    # поля src_ip/event_type/alert.* не извлекаются, _time_field=timestamp не работает.
-    # Проверено на живых событиях: с кодеком json запись разбирается на поля.
-    decoding:
-      codec: json
-    framing:
-      method: newline_delimited
 
 transforms:
   normalize:
     type: remap
     inputs: ["ids_suricata"]
     source: |
+      # file-сорс кладёт строку целиком в .message — без разбора поля src_ip/event_type/alert.*
+      # не извлекаются, а _time_field=timestamp в VictoriaLogs не работает (у него нет .timestamp).
+      # parse_json! заменяет событие разобранным объектом EVE.
+      . = parse_json!(.message)
       # journald-сорса здесь нет: поле host задаём явно, иначе стрим в VL будет без узла.
       .host = "SHLZ00"
       .job = "suricata"
