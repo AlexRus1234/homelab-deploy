@@ -16,7 +16,9 @@
 # Дальше руками: обновить правила (suricata-update) и включить таймер их обновления.
 set -uo pipefail
 
-UCPE=${UCPE:-$HOME/uCPE/suricata}
+# Под sudo $HOME=/root, поэтому домашний каталог берём у того, кто вызвал sudo.
+BASE_HOME=${BASE_HOME:-$(getent passwd "${SUDO_USER:-$USER}" | cut -d: -f6)}
+UCPE=${UCPE:-$BASE_HOME/uCPE/suricata}
 CONF="$UCPE/etc/suricata.yaml"
 COMPOSE="$UCPE/docker-compose.yml"
 ACQUIS=${ACQUIS:-/etc/crowdsec/acquis.yaml}
