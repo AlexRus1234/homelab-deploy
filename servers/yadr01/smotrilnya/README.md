@@ -74,7 +74,12 @@ Provisioning из git (`app-configs/grafana/provisioning/dashboards/`), прав
 mysql, tempo, zipkin…). Прогон дашборда через сам Grafana (`/api/datasources/proxy/uid/victoriametrics`)
 дал данные по всем 20 запросам панелей.
 
-**Панели логов нет:** плагина `victoriametrics-logs-datasource` в образе нет и в bundled-наборе его
+**Логи — ссылкой:** в дашборде строка «Логи» с текстовой панелью «Где смотреть логи» —
+ссылки на UI VictoriaLogs (`http://172.20.50.101:9428/select/vmui`) и готовые запросы LogsQL по
+каждому хосту (`host:SKLD00`, `host:smotrilnya`, `host:obshaga`, `host:panelka`). Проверено:
+за 24 часа в складе есть все четыре хоста.
+
+**Панель логов внутри дашборда не сделана:** плагина `victoriametrics-logs-datasource` в образе нет и в bundled-наборе его
 не будет — он ставится только отдельно. Варианты: `GF_INSTALL_PLUGINS` в quadlet (тянет zip с
 grafana.com при первом старте, нужен выход в интернет) либо панель не делать. Пока дашборд без логов;
 данные при этом собираются, их видно в собственном UI VictoriaLogs.

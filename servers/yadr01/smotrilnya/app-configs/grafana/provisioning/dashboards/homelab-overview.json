@@ -7,7 +7,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": {
     "from": "now-6h",
@@ -1251,6 +1251,37 @@
           }
         }
       ]
+    },
+    {
+      "id": 25,
+      "type": "row",
+      "title": "Логи",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 26,
+      "type": "text",
+      "title": "Где смотреть логи",
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "### Логи — в собственном UI VictoriaLogs\n\nПлагина `victoriametrics-logs-datasource` в образе Grafana нет, поэтому логи открываются в соседней вкладке:\n\n**[Открыть VictoriaLogs UI](http://172.20.50.101:9428/select/vmui)** · [список потоков](http://172.20.50.101:9428/select/vmui/?#/?query=*)\n\n| Узел | Запрос LogsQL |\n| :--- | :--- |\n| Склад (NAS) | `host:SKLD00` |\n| ВМ мониторинга | `host:smotrilnya` |\n| Общага (archvm) | `host:obshaga` |\n| Панелька (archvm) | `host:panelka` |\n\nПолезное: `host:obshaga AND level:ERROR`, `host:SKLD00 AND _msg:cron`, `host:smotrilnya AND job:vmagent`.\nМетки потоков: `host`, `job`, `level`; период выбирается в самом UI (за 24 часа в складе есть все четыре хоста).\n\n*Отклонение от ТЗ: панель логов внутри дашборда не сделана — нет плагина источника; логи доступны по ссылке.*"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
     }
   ]
 }
