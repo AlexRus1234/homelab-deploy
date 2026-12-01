@@ -1,5 +1,8 @@
 # Карточки сервисов. Документация: https://gethomepage.dev/configs/services/
 #
+# Группа «Мониторинг» (01.12): склады метрик и логов, алерты и сторож вне дома — у каждой
+# карточки siteMonitor, поэтому статус виден точкой без открытия сервиса.
+#
 # homepage читает РОВНО ОДИН services.yaml (split на каталоги версией 2.4.0 не
 # поддерживается — servicesFromConfig в исходниках). Разделение конфигурации —
 # по файлам самого homepage: settings / services / bookmarks / widgets / proxmox / docker.
