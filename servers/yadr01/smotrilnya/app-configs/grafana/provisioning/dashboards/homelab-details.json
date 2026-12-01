@@ -38,12 +38,6 @@
         "type": "prometheus",
         "uid": "victoriametrics"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 12,
-        "h": 7
-      },
       "description": "Процент занятости процессора без idle.",
       "targets": [
         {
@@ -65,7 +59,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -87,6 +81,12 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 7
       }
     },
     {
@@ -96,12 +96,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 12,
-        "h": 7
       },
       "description": "",
       "targets": [
@@ -124,7 +118,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -146,6 +140,12 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 7
       }
     },
     {
@@ -156,13 +156,7 @@
         "type": "prometheus",
         "uid": "victoriametrics"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 8,
-        "h": 6
-      },
-      "description": "Сырое значение load average — сравнивать с числом ядер узла.",
+      "description": "Сырое значение — сравнивать с числом ядер узла.",
       "targets": [
         {
           "refId": "A",
@@ -183,7 +177,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -205,6 +199,12 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 8,
+        "h": 6
       }
     },
     {
@@ -214,12 +214,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 8,
-        "w": 8,
-        "h": 6
       },
       "description": "",
       "targets": [
@@ -242,7 +236,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -264,6 +258,12 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 8,
+        "w": 8,
+        "h": 6
       }
     },
     {
@@ -274,13 +274,7 @@
         "type": "prometheus",
         "uid": "victoriametrics"
       },
-      "gridPos": {
-        "x": 16,
-        "y": 8,
-        "w": 8,
-        "h": 6
-      },
-      "description": "Скорость приёма по физическим интерфейсам.",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -301,7 +295,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -323,6 +317,12 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 6
       }
     },
     {
@@ -346,13 +346,7 @@
         "type": "prometheus",
         "uid": "victoriametrics"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 15,
-        "w": 6,
-        "h": 5
-      },
-      "description": "Аптайм гипервизоров по данным Metric Server.",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -398,6 +392,12 @@
           }
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 6,
+        "h": 5
       }
     },
     {
@@ -407,12 +407,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 15,
-        "w": 6,
-        "h": 5
       },
       "description": "",
       "targets": [
@@ -435,7 +429,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -457,6 +451,12 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 15,
+        "w": 6,
+        "h": 5
       }
     },
     {
@@ -466,12 +466,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 15,
-        "w": 6,
-        "h": 5
       },
       "description": "",
       "targets": [
@@ -494,7 +488,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -516,6 +510,12 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 6,
+        "h": 5
       }
     },
     {
@@ -525,12 +525,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 15,
-        "w": 6,
-        "h": 5
       },
       "description": "",
       "targets": [
@@ -586,6 +580,12 @@
           }
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 15,
+        "w": 6,
+        "h": 5
       }
     },
     {
@@ -596,13 +596,7 @@
         "type": "prometheus",
         "uid": "victoriametrics"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 24,
-        "h": 8
-      },
-      "description": "Гости обоих гипервизоров с ненулевым аптаймом. Имя гостя — в метке object/name, хост — в host.",
+      "description": "Гости обоих гипервизоров с ненулевым аптаймом.",
       "targets": [
         {
           "refId": "A",
@@ -618,6 +612,7 @@
       ],
       "options": {
         "showHeader": true,
+        "cellHeight": "sm",
         "footer": {
           "show": false,
           "reducer": [
@@ -625,8 +620,7 @@
           ],
           "countRows": false,
           "fields": ""
-        },
-        "cellHeight": "sm"
+        }
       },
       "fieldConfig": {
         "defaults": {
@@ -650,7 +644,13 @@
             }
           }
         }
-      ]
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 8
+      }
     },
     {
       "id": 13,
@@ -673,13 +673,7 @@
         "type": "prometheus",
         "uid": "victoriametrics"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 29,
-        "w": 10,
-        "h": 6
-      },
-      "description": "Кэш ARC и его максимум — видно, упирается ли он в потолок.",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -711,7 +705,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -733,6 +727,12 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 10,
+        "h": 6
       }
     },
     {
@@ -742,12 +742,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 10,
-        "y": 29,
-        "w": 4,
-        "h": 6
       },
       "description": "",
       "targets": [
@@ -803,6 +797,12 @@
           }
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 29,
+        "w": 4,
+        "h": 6
       }
     },
     {
@@ -813,13 +813,7 @@
         "type": "prometheus",
         "uid": "victoriametrics"
       },
-      "gridPos": {
-        "x": 14,
-        "y": 29,
-        "w": 4,
-        "h": 6
-      },
-      "description": "0 = ONLINE, остальное — деградация.",
+      "description": "0 = ONLINE.",
       "targets": [
         {
           "refId": "A",
@@ -865,6 +859,12 @@
           }
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 29,
+        "w": 4,
+        "h": 6
       }
     },
     {
@@ -874,12 +874,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 29,
-        "w": 6,
-        "h": 6
       },
       "description": "",
       "targets": [
@@ -897,6 +891,7 @@
       ],
       "options": {
         "showHeader": true,
+        "cellHeight": "sm",
         "footer": {
           "show": false,
           "reducer": [
@@ -904,8 +899,7 @@
           ],
           "countRows": false,
           "fields": ""
-        },
-        "cellHeight": "sm"
+        }
       },
       "fieldConfig": {
         "defaults": {
@@ -929,34 +923,174 @@
             }
           }
         }
-      ]
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 29,
+        "w": 6,
+        "h": 6
+      }
     },
     {
       "id": 18,
-      "type": "row",
-      "title": "Диски и SMART",
-      "collapsed": false,
+      "type": "timeseries",
+      "title": "Фрагментация и освобождение",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Фрагментация влияет на скорость записи; freeing — сколько ещё освобождается после удаления.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "100 * zfs_pool_fragmentation_ratio",
+          "legendFormat": "фрагментация, %",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "zfs_pool_freeing_bytes",
+          "legendFormat": "освобождается, байт",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
       "gridPos": {
         "x": 0,
         "y": 35,
+        "w": 12,
+        "h": 5
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Утечки и отложенное",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "zfs_pool_leaked_bytes",
+          "legendFormat": "leaked",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "zfs_pool_freeing_bytes",
+          "legendFormat": "freeing",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 5
+      }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Диски: температура, износ, статус",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 40,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 19,
+      "id": 21,
       "type": "timeseries",
       "title": "Температура дисков",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 36,
-        "w": 10,
-        "h": 6
       },
       "description": "",
       "targets": [
@@ -979,7 +1113,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -1001,21 +1135,21 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 10,
+        "h": 6
       }
     },
     {
-      "id": 20,
+      "id": 22,
       "type": "timeseries",
       "title": "Износ NVMe",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 10,
-        "y": 36,
-        "w": 6,
-        "h": 6
       },
       "description": "",
       "targets": [
@@ -1038,7 +1172,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -1060,21 +1194,21 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 41,
+        "w": 6,
+        "h": 6
       }
     },
     {
-      "id": 21,
+      "id": 23,
       "type": "table",
       "title": "SMART-статус устройств",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 36,
-        "w": 8,
-        "h": 6
       },
       "description": "1 = PASSED.",
       "targets": [
@@ -1092,6 +1226,7 @@
       ],
       "options": {
         "showHeader": true,
+        "cellHeight": "sm",
         "footer": {
           "show": false,
           "reducer": [
@@ -1099,8 +1234,7 @@
           ],
           "countRows": false,
           "fields": ""
-        },
-        "cellHeight": "sm"
+        }
       },
       "fieldConfig": {
         "defaults": {
@@ -1124,34 +1258,471 @@
             }
           }
         }
-      ]
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 41,
+        "w": 8,
+        "h": 6
+      }
     },
     {
-      "id": 22,
+      "id": 24,
       "type": "row",
-      "title": "Контейнеры (podman на ВМ флота)",
+      "title": "Диски: ошибки SMART (растут — диск садится)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 42,
+        "y": 47,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 23,
+      "id": 25,
+      "type": "timeseries",
+      "title": "Перераспределённые сектора",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Счётчик только растёт: каждый шаг вверх — сектор, который диск переназначил. Чистые диски держатся на 0 годами.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "smartctl_device_attribute{attribute_name=\"Reallocated_Sector_Ct\", attribute_value_type=\"raw\"}",
+          "legendFormat": "{{device}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "steps",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 7
+      }
+    },
+    {
+      "id": 26,
+      "type": "timeseries",
+      "title": "Ожидающие переназначения",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Сектора, которые читаются нестабильно. Рост — первый признак сыпящейся поверхности.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "smartctl_device_attribute{attribute_name=\"Current_Pending_Sector\", attribute_value_type=\"raw\"}",
+          "legendFormat": "{{device}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "steps",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 7
+      }
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "Неисправимые ошибки",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Offline_Uncorrectable — сектора, которые диск не смог прочитать; Reported_Uncorrect — ошибки, о которых диск сообщил.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "smartctl_device_attribute{attribute_name=~\"Offline_Uncorrectable|Reported_Uncorrect\", attribute_value_type=\"raw\"}",
+          "legendFormat": "{{device}} · {{attribute_name}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "steps",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 55,
+        "w": 12,
+        "h": 6
+      }
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Ошибки интерфейса и таймауты",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "CRC растёт от кабеля/контроллера, а не от диска; Command_Timeout — диск не успевает отвечать.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "smartctl_device_attribute{attribute_name=~\"UDMA_CRC_Error_Count|Command_Timeout\", attribute_value_type=\"raw\"}",
+          "legendFormat": "{{device}} · {{attribute_name}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "steps",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 55,
+        "w": 12,
+        "h": 6
+      }
+    },
+    {
+      "id": 29,
+      "type": "timeseries",
+      "title": "Наработка, часы",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "smartctl_device_attribute{attribute_name=\"Power_On_Hours\", attribute_value_type=\"raw\"}",
+          "legendFormat": "{{device}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 61,
+        "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "NVMe: ошибки носителя",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Ненулевое значение у NVMe — повод менять диск.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "smartctl_device_media_errors",
+          "legendFormat": "{{device}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "steps",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 61,
+        "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "NVMe: резерв и износ",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "smartctl_device_available_spare",
+          "legendFormat": "{{device}} · spare %",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "smartctl_device_percentage_used",
+          "legendFormat": "{{device}} · износ %",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 61,
+        "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "id": 32,
+      "type": "row",
+      "title": "Контейнеры (podman на ВМ флота)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 66,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 33,
       "type": "table",
       "title": "Работающие контейнеры",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 43,
-        "w": 24,
-        "h": 8
       },
       "description": "",
       "targets": [
@@ -1169,6 +1740,7 @@
       ],
       "options": {
         "showHeader": true,
+        "cellHeight": "sm",
         "footer": {
           "show": false,
           "reducer": [
@@ -1176,8 +1748,7 @@
           ],
           "countRows": false,
           "fields": ""
-        },
-        "cellHeight": "sm"
+        }
       },
       "fieldConfig": {
         "defaults": {
@@ -1201,34 +1772,34 @@
             }
           }
         }
-      ]
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 67,
+        "w": 24,
+        "h": 8
+      }
     },
     {
-      "id": 24,
+      "id": 34,
       "type": "row",
       "title": "Сервисы и пробы",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 75,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 25,
+      "id": 35,
       "type": "table",
       "title": "Пробы blackbox",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 52,
-        "w": 12,
-        "h": 7
       },
       "description": "1 — сервис отвечает, 0 — нет.",
       "targets": [
@@ -1246,6 +1817,7 @@
       ],
       "options": {
         "showHeader": true,
+        "cellHeight": "sm",
         "footer": {
           "show": false,
           "reducer": [
@@ -1253,8 +1825,7 @@
           ],
           "countRows": false,
           "fields": ""
-        },
-        "cellHeight": "sm"
+        }
       },
       "fieldConfig": {
         "defaults": {
@@ -1278,21 +1849,21 @@
             }
           }
         }
-      ]
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 76,
+        "w": 12,
+        "h": 7
+      }
     },
     {
-      "id": 26,
+      "id": 36,
       "type": "timeseries",
       "title": "Пробы: история",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 52,
-        "w": 12,
-        "h": 7
       },
       "description": "",
       "targets": [
@@ -1313,9 +1884,9 @@
           "unit": "none",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
+            "drawStyle": "steps",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -1337,34 +1908,34 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 76,
+        "w": 12,
+        "h": 7
       }
     },
     {
-      "id": 27,
+      "id": 37,
       "type": "row",
       "title": "ВМ мониторинга (smotrilnya)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 83,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 28,
+      "id": 38,
       "type": "timeseries",
       "title": "CPU и память ВМ",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 60,
-        "w": 8,
-        "h": 6
       },
       "description": "",
       "targets": [
@@ -1398,7 +1969,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -1420,21 +1991,21 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 84,
+        "w": 8,
+        "h": 6
       }
     },
     {
-      "id": 29,
+      "id": 39,
       "type": "timeseries",
       "title": "Корень ВМ: свободно",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 60,
-        "w": 8,
-        "h": 6
       },
       "description": "",
       "targets": [
@@ -1457,7 +2028,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 8,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "axisPlacement": "auto",
@@ -1479,21 +2050,21 @@
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 84,
+        "w": 8,
+        "h": 6
       }
     },
     {
-      "id": 30,
+      "id": 40,
       "type": "stat",
       "title": "Контейнеры podman",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 60,
-        "w": 8,
-        "h": 6
       },
       "description": "",
       "targets": [
@@ -1541,23 +2112,29 @@
           }
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 84,
+        "w": 8,
+        "h": 6
       }
     },
     {
-      "id": 31,
+      "id": 41,
       "type": "row",
       "title": "Логи узлов",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 90,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 32,
+      "id": 42,
       "type": "logs",
       "title": "Логи (LogsQL)",
       "datasource": {
@@ -1566,7 +2143,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 67,
+        "y": 91,
         "w": 24,
         "h": 12
       },
@@ -1592,7 +2169,7 @@
         "defaults": {},
         "overrides": []
       },
-      "description": "Все потоки. Уточнять: host:SHLZ00, host:obshaga event_type:alert, job:vmagent."
+      "description": "Все потоки. Уточнять: host:SHLZ00, host:obshaga event_type:alert."
     }
   ],
   "refresh": "1m",
@@ -1612,7 +2189,7 @@
   "timezone": "browser",
   "title": "HomeLab — подробно",
   "uid": "homelab-details",
-  "version": 1,
+  "version": 2,
   "weekStart": "",
-  "description": "Всё по контуру: узлы, гипервизоры с гостями, ZFS, диски, контейнеры, пробы, ВМ мониторинга и логи."
+  "description": "Всё по контуру, включая здоровье дисков: перераспределённые и ожидающие сектора, неисправимые ошибки, CRC и таймауты, наработка, NVMe-резерв."
 }
