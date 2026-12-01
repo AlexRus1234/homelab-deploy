@@ -65,6 +65,20 @@ sudo /opt/appdata/git-repo/servers/skld00/node/apply.sh
 поднимает юнит; после этого `/etc/conf.d/vmagent-loc` и `/etc/vmagent-loc/scrape.yaml` живут по
 гиту, руками их больше не правят.
 
+## Джобы агента
+
+`vmagent-loc` скребёт четыре цели, все на `127.0.0.1`; ожидаемое `up = 1` по каждой:
+
+| Джоба | Цель | Что приносит |
+| :--- | :--- | :--- |
+| `node` | `127.0.0.1:9100` | узел: CPU, память, ФС, сеть, ZFS-коллектор и `lxc.prom` контура |
+| `smartctl` | `127.0.0.1:9633` | диски: `smartctl_device_smart_status` (1 = PASSED), температура, износ |
+| `zfs` | `127.0.0.1:9134` | пулы: `zfs_pool_health` (0 = ONLINE), место, операции |
+| `incus` | `https://127.0.0.1:10000/1.0/metrics` | гости и их потребление из API самого Incus (`incus_*`) |
+
+Джоба `incus` появилась в 15.4 позже остальных (её не было в первом проходе 4.1) — если в `up`
+три серии вместо четырёх, значит конфиг на узле старее гита.
+
 ## Приёмка (её же печатает apply.sh)
 
 ```sh
@@ -72,7 +86,7 @@ ss -ltnp | grep -E ':(9100|9633|9134|8429)\b'             # ждём 127.0.0.1:.
 curl -sf 127.0.0.1:9100/metrics | grep -m1 lxc_instance_health   # метрики контура здесь
 curl -sf 127.0.0.1:9134/metrics | grep -m1 zfs_pool_              # пулы (нужен tank)
 curl -sf 127.0.0.1:9633/metrics | grep -m1 smartctl_version       # диски узла
-curl -sf 127.0.0.1:8429/targets | head                            # 3 цели, state=up
+curl -sf 127.0.0.1:8429/targets | head                            # 4 цели, state=up
 curl -sf 127.0.0.1:8429/health                                    # агент жив
 systemctl is-active node_exporter-loc smartctl_exporter-loc zfs_exporter-loc vector-loc vmagent-loc
 ```
@@ -80,8 +94,35 @@ systemctl is-active node_exporter-loc smartctl_exporter-loc zfs_exporter-loc vec
 Со стороны получателей: в victoriametrics1 **таргетов больше нет** (он только принимает —
 `curl -s http://172.26.50.100:8428/api/v1/targets` пуст), а данные приходят пушем:
 `curl -s -G http://172.26.50.100:8428/api/v1/query --data-urlencode 'query=up{host="SKLD00"}'`
-даёт три серии со значением `1`. В VictoriaLogs — строки узла
-(`curl -s 'http://172.26.50.101:9428/select/logsql/query?query=*&limit=3'`).
+даёт четыре серии со значением `1` (джобы `node`, `smartctl`, `zfs`, `incus`). В VictoriaLogs — строки узла
+(`curl -s -G 'http://172.26.50.101:9428/select/logsql/query' --data-urlencode 'query=host:SKLD00' --data-urlencode 'limit=3'`).
+
+## Логи: Vector и что делать после долгого простоя склада
+
+Vector отправляет журнал узла в VictoriaLogs через ES-совместимый приём. Буфер стока —
+**дисковый** (`buffer: {type: disk, max_size: 268435488, when_full: block}`), поэтому события
+переживают и недоступность склада, и перезапуск самого Vector: после подъёма накопленное
+доливается с исходными метками времени.
+
+Почему так, а не по умолчанию: умолчание — память на 500 событий, а пауза между повторами
+растёт так, что после долгого простоя сток «спит» ещё десятки минут. Замер 01.12: склад лежал
+4,5 часа, в журнале `No route to host` повторялся в 09:11 → 09:12 → 09:15 → 09:19 → 09:28 →
+09:45 → 10:19, а после подъёма склада логи пошли только через час. Всё, что не влезло в 500
+событий, потеряно безвозвратно.
+
+Поэтому в `request` заданы `retry_initial_backoff_secs: 1`, `retry_max_duration_secs: 10`,
+`retry_attempts: 100000`, `timeout_secs: 30`. Менять их без причины не нужно.
+
+Проверка конфига на узле:
+
+```sh
+sudo grep -c "type: disk" /etc/vector-loc/vector.yaml     # 1 = буфер на диске
+systemctl is-active vector-loc
+```
+
+Признак проблемы — не «юнит упал» (он обычно `active`), а отсутствие свежих строк: если в
+VictoriaLogs по узлу нет записей за 10 минут, смотреть `journalctl -u vector-loc` именно на
+этом узле: склад принимает со всех, и пустота почти всегда означает проблему отправителя.
 
 ## Что здесь легко забыть
 
