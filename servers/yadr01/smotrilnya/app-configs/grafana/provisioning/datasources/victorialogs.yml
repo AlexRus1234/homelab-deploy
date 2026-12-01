@@ -1,0 +1,18 @@
+# Источник логов для Grafana. Плагина в образе нет — он ставится при старте контейнера
+# (GF_INSTALL_PLUGINS в quadlets/00-grafana.container) из grafana.com, версия закреплена.
+#
+# VictoriaLogs слушает ES-совместимый приём и свой LogsQL API на :9428; плагин ходит
+# в /select/logsql/* по этому же адресу.
+apiVersion: 1
+
+datasources:
+  - name: VictoriaLogs
+    uid: victorialogs
+    type: victoriametrics-logs-datasource
+    access: proxy
+    url: http://172.20.50.101:9428
+    isDefault: false
+    editable: false
+    jsonData:
+      # Правила и алерты живут в vmalert, а не в источнике логов.
+      manageAlerts: false

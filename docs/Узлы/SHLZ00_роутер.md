@@ -59,7 +59,7 @@
 | `/etc/step-ca/password.txt` | Пароль CA (`chmod 600`) |
 | `/etc/step-ca/certs/root_ca.crt` | Корневой сертификат (распространяется на все клиенты) |
 | `/opt/smart-shaper.py` | Скрипт авто-шейпинга (CAKE) |
-| `/etc/vector/vector.toml` | Забор логов из RAM-диска |
+| `/etc/vector-loc/vector.yaml` | Забор IDS-логов Suricata из RAM-диска → VictoriaLogs |
 | `/etc/crowdsec/` | IPS CrowdSec |
 
 ---

@@ -117,7 +117,8 @@ sudo systemctl enable --now crowdsec crowdsec-firewall-bouncer
 ```bash
 yay -S vector-bin
 sudo chmod -R 755 /var/log/ids-ram
-# Конфиг /etc/vector/vector.toml (json → blackhole/nas)
+# Конфиг /etc/vector-loc/vector.yaml: IDS-логи Suricata (eve-*.json) → VictoriaLogs.
+# Апстримный vector-bin и sink blackhole сняты 30.11 (15.4, п. 4.6).
 sudo systemctl enable --now vector
 ```
 

@@ -42,7 +42,7 @@
 | Конфиги уровня хоста (`app-configs/node/`) | **руками** | агент работает от `app-runner` и в `/etc` не пишет; раскладка и команды — `app-configs/node/README.md` |
 | Heartbeat для сторожа вне дома (`app-configs/node/heartbeat/`) | **руками, user-юнит `app-runner`** | `heartbeat.sh` → `~/.local/bin`, юниты → `~/.config/systemd/user/`, конфиг → `~/.config/heartbeat/heartbeat.env` (0600). Root не нужен ни на одном шаге, нужен включённый linger; команды — `app-configs/node/README.md` |
 | Агенты-пакеты (`node_exporter-loc`, `vector-loc`, `prometheus-podman-exporter-loc`, `webhook-loc`) | **руками**, `transactional-update pkg install …` + **полный** `reboot` | из своего rpm-md `zypper-tw-alexrus1234` |
-| Секреты | руками, gitignored | `/opt/appdata/config/grafana/grafana.env`; секрет хука — в `~app-runner/.config/webhook-loc/hooks.yaml` |
+| Секреты | руками, gitignored | `/opt/appdata/config/grafana/grafana.env` (SSO-креды); `~app-runner/.config/webhook-loc/secrets.env` (SYNC_SECRET и VM_SECRET) — сам `hooks.yaml` собирается из шаблона в git |
 
 Отдельно про правку конфигов: `sync-state.sh` перезапускает юниты **только** при изменениях в
 `quadlets/`. Конфиг, смонтированный файлом (`scrape.yml`, `blackbox.yml`), после `rsync` в
@@ -135,6 +135,19 @@ EOF'
 
 Роль: пока один пользователь — `ROLE_ATTRIBUTE_PATH='Admin'`. Маппинг через группу Authentik
 оставлен закомментированным: он работает только если провайдер отдаёт claim `groups` в userinfo.
+
+## Отклонения от ТЗ 15.4 (решения по ходу, зафиксированы)
+
+| Пункт ТЗ | Как в ТЗ | Как сделано | Почему |
+| :--- | :--- | :--- | :--- |
+| 4.4, 4.5 | Healthchecks на VPS, пинги по ping-URL, grace 3 мин | Gatus + heartbeat-таймер: успешный пуш в Gatus, при неудаче — прямая эскалация в ntfy | в цепочке нет PyPI-зеркала для Django-приложения; Gatus — Go-сборка из своего реестра. Решение владельца |
+| 4.3 | мост в Matrix отдельным пакетом `-loc` | quadlet `05-matrix-receiver` + конфиг в git, токен в gitignored `matrix.env` | правило владельца: конфиг живёт в гите и ставится пушем; пакет в `/etc` GitOps-агентом не управляется |
+| 4.6 | на роутере апстримные `node_exporter` и `vector`, только настроить | `node_exporter-loc` (апстримного не было вовсе) и `vector-loc` вместо AUR `vector-bin` | запрет «ставить не из своих репозиториев»; `vector-bin` держал sink в blackhole и конфиг вне git |
+| 4.9 | панель логов на источнике `victorialogs` | панель добавлена, плагин ставится при старте (`GF_INSTALL_PLUGINS`), плюс текстовая панель со ссылкой на UI VictoriaLogs | плагина нет в образе, а собирать новый образ ради него — лишний шаг; ссылка остаётся резервом |
+| 4.6, ICMP | адреса назначает владелец | `1.1.1.1`, `8.8.8.8` (решение владельца 30.11) | проверка «жив ли путь наружу», не привязка к конкретному сервису |
+
+Отдельно: джоба `incus` (ТЗ 4.1) была пропущена в первом проходе и добавлена 30.11 —
+метрики контейнеров идут с `https://127.0.0.1:10000/1.0/metrics`.
 
 ## Дашборды
 

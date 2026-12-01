@@ -32,6 +32,11 @@ EnvironmentFile=/opt/appdata/config/grafana/grafana.env
 # Несекретная часть SSO — из git. Читается вторым, поэтому перекрывает значения выше.
 EnvironmentFile=/opt/appdata/config/grafana/grafana.env.oauth
 
+# Плагин источника VictoriaLogs в образ не входит. Ставится при старте контейнера в том
+# /var/lib/grafana/plugins, поэтому переживает перезапуск; нужен только выход в grafana.com
+# при первом старте. Версия закреплена — обновление делаем осознанно.
+Environment="GF_INSTALL_PLUGINS=victoriametrics-logs-datasource 0.34.0"
+
 HealthCmd=wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
 
 Label=Grafana
