@@ -6,7 +6,16 @@
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "title": "Подробный дашборд",
+      "url": "/d/homelab-details",
+      "type": "link",
+      "icon": "dashboard",
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ],
   "panels": [
     {
       "id": 1,
@@ -759,5 +768,5 @@
   "uid": "homelab-overview",
   "version": 2,
   "weekStart": "",
-  "description": "Компактный обзор: узлы, гости, диск, PVE, диски и логи на одном экране."
+  "description": "Кратко: узлы, гости, диск, PVE, диски и логи на одном экране. Подробности — на дашборде «HomeLab — подробно»."
 }
