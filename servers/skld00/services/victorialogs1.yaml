@@ -91,6 +91,15 @@ config:
 
           [Network]
           Address=172.26.50.101/24
+      # Срок хранения логов 60 дней (решение владельца 30.11). Умолчание VictoriaLogs — 7 дней:
+      # без этой правки «логи за месяц» на дашборде были бы пустыми. Юнит пакета читает файл
+      # через EnvironmentFile=-/etc/victorialogs-loc/victorialogs-loc.conf и переменную $ARGS.
+      - path: /etc/victorialogs-loc/victorialogs-loc.conf
+        permissions: '0644'
+        content: |
+          # Аргументы victorialogs-loc (читает юнит victorialogs-loc.service).
+          # Пустое значение = умолчания пакета, кроме срока хранения: он задан явно.
+          ARGS="-retentionPeriod=60d"
     runcmd:
       - |
         set -euo pipefail
