@@ -2,6 +2,11 @@
 echo "=== Начинаем синхронизацию GitOps ==="
 cd /opt/appdata/git-repo
 
+# Каталог юнитов podman. Вебхук запускает скрипт с урезанным окружением: HOME может быть
+# пустым, и тогда "~" разворачивается в "/", а все циклы по юнитам молча не находят ничего.
+HOME="${HOME:-/home/app-runner}"
+UNIT_DIR="$HOME/.config/containers/systemd"
+
 # Игнорируем бит исполнения файлов — ручной chmod на ВМ не должен делать дерево "грязным" и блокировать pull
 git config core.fileMode false
 
@@ -34,7 +39,7 @@ for file in $DELETED_FILES; do
 done
 
 # 2. Синхронизируем Quadlets (заменили -a на -rlptD)
-rsync -rlptD --delete servers/yadr00/obshaga/quadlets/ ~/.config/containers/systemd/
+rsync -rlptD --delete servers/yadr00/obshaga/quadlets/ "$UNIT_DIR"/
 
 # 3. Синхронизируем конфиги приложений (заменили -a на -rlptD)
 if [ -d servers/yadr00/obshaga/app-configs ]; then
@@ -50,14 +55,19 @@ fi
 CHANGED_CFG_DIRS=$(git diff --name-only --diff-filter=AM "$OLD_HASH" "$NEW_HASH" \
     -- servers/yadr00/obshaga/app-configs/ | awk -F/ 'NF>5 {print $5}' | sort -u)
 for cfg_dir in $CHANGED_CFG_DIRS; do
-    for unit in "$HOME"/.config/containers/systemd/*.container; do
+    matched=0
+    for unit in "$UNIT_DIR"/*.container; do
         [ -f "$unit" ] || continue
         if grep -q "/opt/appdata/config/$cfg_dir" "$unit"; then
+            matched=1
             cfg_service=$(basename "$unit" .container)
             echo "Конфиг '$cfg_dir' изменился — перезапуск: $cfg_service"
             systemctl --user restart "$cfg_service" 2>/dev/null || true
         fi
     done
+    if [ "$matched" = "0" ]; then
+        echo "ВНИМАНИЕ: каталог app-configs/$cfg_dir изменился, но ни один .container его не монтирует ($UNIT_DIR)" >&2
+    fi
 done
 
 # 4. Перечитываем демоны
@@ -65,7 +75,7 @@ systemctl --user daemon-reload
 
 # 4.5 Стартуем все Quadlet-сети: без этого новая .network служба никто не поднимет
 #     (idempotентно — старт существующей сети ничего не меняет)
-for network_file in ~/.config/containers/systemd/*.network; do
+for network_file in "$UNIT_DIR"/*.network; do
     if [ -f "$network_file" ]; then
         network_service="$(basename "$network_file" .network)-network.service"
         systemctl --user start "$network_service" 2>/dev/null || true
@@ -78,7 +88,7 @@ podman auto-update
 # 6. Перезапуск служб: точечно по изменённым Quadlets, либо всех при FORCE_FULL_RESTART=1
 if [ "${FORCE_FULL_RESTART:-0}" = "1" ]; then
     echo "FORCE_FULL_RESTART=1 — перезапускаем ВСЕ .container службы..."
-    for file in ~/.config/containers/systemd/*.container; do
+    for file in "$UNIT_DIR"/*.container; do
         if [ -f "$file" ]; then
             service_name=$(basename "$file" .container)
             echo "Перезапуск: $service_name"
