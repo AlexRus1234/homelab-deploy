@@ -1,67 +1,60 @@
 {
-  "uid": "homelab-overview",
-  "title": "HomeLab — сводный обзор",
-  "tags": [
-    "homelab",
-    "overview"
-  ],
-  "timezone": "browser",
-  "schemaVersion": 39,
-  "version": 4,
-  "refresh": "30s",
-  "time": {
-    "from": "now-6h",
-    "to": "now"
-  },
-  "templating": {
-    "list": []
-  },
   "annotations": {
     "list": []
   },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
   "panels": [
     {
       "id": 1,
-      "type": "row",
-      "title": "Узлы",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 1
-      }
-    },
-    {
-      "id": 2,
       "type": "stat",
-      "title": "Доступность целей",
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 12,
-        "h": 6
-      },
+      "title": "Узлы онлайн",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Сколько узлов отдают метрики прямо сейчас (всего в контуре пять).",
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "up",
-          "refId": "A",
-          "editorMode": "code",
+          "expr": "count(up{job=\"node\"} == 1)",
+          "instant": true,
           "range": false,
-          "legendFormat": "{{host}} / {{job}}",
-          "instant": true
+          "legendFormat": "онлайн"
         }
       ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "wideLayout": true,
+        "text": {}
+      },
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
+          "decimals": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -71,29 +64,60 @@
               {
                 "color": "red",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 4
+              },
+              {
+                "color": "green",
+                "value": 5
               }
             ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red",
-                  "index": 1
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green",
-                  "index": 0
-                }
-              }
-            }
-          ]
+          }
         },
         "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Цели скрейпа",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
       },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Все джобы всех узлов: цель, ВМ, склад, гипервизоры.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count(up == 1)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "up"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count(up)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "всего"
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -102,42 +126,17 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "background",
+        "colorMode": "value",
         "graphMode": "none",
-        "textMode": "value_and_name"
+        "justifyMode": "center",
+        "textMode": "auto",
+        "wideLayout": true,
+        "text": {}
       },
-      "description": "1 = цель отвечает, 0 = нет. job=node — сам узел, job=podman — экспортёр контейнеров."
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Контейнеры запущено",
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 6,
-        "h": 6
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "count by (host) (podman_container_info and on(id) (podman_container_state == 2))",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{host}}",
-          "instant": true
-        }
-      ],
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
+          "decimals": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -146,13 +145,120 @@
             "steps": [
               {
                 "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 20
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Гости PVE",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Гости двух гипервизоров: работает / всего по данным Metric Server.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count(system_uptime{object=~\"qemu|lxc\"} > 0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "работают"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count(system_uptime{object=~\"qemu|lxc\"})",
+          "instant": true,
+          "range": false,
+          "legendFormat": "всего"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "wideLayout": true,
+        "text": {}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
                 "value": null
               }
             ]
           }
         },
         "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Пул tank: занято",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
       },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Занятость пула tank на SKLD00 и свободное место.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "100 * zfs_pool_allocated_bytes / zfs_pool_size_bytes",
+          "instant": true,
+          "range": false,
+          "legendFormat": "занято"
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -161,42 +267,17 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "background",
+        "colorMode": "value",
         "graphMode": "none",
-        "textMode": "value_and_name"
+        "justifyMode": "center",
+        "textMode": "auto",
+        "wideLayout": true,
+        "text": {}
       },
-      "description": "Работающие контейнеры rootless-podman по хостам."
-    },
-    {
-      "id": 4,
-      "type": "stat",
-      "title": "Сервисы (probe_success)",
-      "gridPos": {
-        "x": 18,
-        "y": 1,
-        "w": 6,
-        "h": 6
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "probe_success",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{instance}}",
-          "instant": true
-        }
-      ],
       "fieldConfig": {
         "defaults": {
+          "unit": "percent",
+          "decimals": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -204,1125 +285,450 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
               }
             ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red",
-                  "index": 1
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green",
-                  "index": 0
-                }
-              }
-            }
-          ]
+          }
         },
         "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name"
-      },
-      "description": "Чёрный ящик: доступность внешних точек входа."
+      }
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Load average (1m)",
-      "gridPos": {
-        "x": 0,
-        "y": 7,
-        "w": 8,
-        "h": 6
-      },
+      "title": "CPU и память по узлам",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "description": "Процент занятости: CPU без idle и память без доступной.",
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "node_load1",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "{{host}}"
+          "expr": "clamp_min(100 - avg by (host) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100, 0)",
+          "legendFormat": "{",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+          "legendFormat": "{",
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "percent",
+          "min": 0,
           "custom": {
+            "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
           }
         },
         "overrides": []
       },
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Память: занято, %",
-      "gridPos": {
-        "x": 8,
-        "y": 7,
-        "w": 8,
-        "h": 6
-      },
+      "title": "Корень: свободно",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "description": "Свободное место на корневом разделе каждого узла.",
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "{{host}}"
+          "expr": "100 * node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"}",
+          "legendFormat": "{",
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "percent",
+          "min": 0,
           "custom": {
+            "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "unit": "percent"
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
         },
         "overrides": []
       },
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Корень: свободно, %",
+      "title": "PVE: CPU и память узлов",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
       "gridPos": {
-        "x": 16,
-        "y": 7,
+        "x": 0,
+        "y": 12,
         "w": 8,
-        "h": 6
+        "h": 8
       },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
+      "description": "Гипервизоры по данным Metric Server (Influx-измерения cpustat_* и memory_*).",
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "100 * node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"}",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "{{host}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "unit": "percent"
+          "expr": "100 * cpustat_cpu{object=\"nodes\"}",
+          "legendFormat": "{",
+          "instant": false,
+          "range": true
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        }
-      },
-      "description": "Порог алерта RootFilesystemFilling — 15%."
-    },
-    {
-      "id": 8,
-      "type": "row",
-      "title": "Гипервизоры Proxmox (выводятся из эксплуатации)",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 24,
-        "h": 1
-      }
-    },
-    {
-      "id": 9,
-      "type": "stat",
-      "title": "Аптайм узлов PVE",
-      "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 6,
-        "h": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "system_uptime{object=\"nodes\"}",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{host}}",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              }
-            ]
-          },
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name"
-      },
-      "description": "Встроенный передатчик Proxmox (Metric Server → InfluxDB → VictoriaMetrics)."
-    },
-    {
-      "id": 10,
-      "type": "timeseries",
-      "title": "CPU PVE",
-      "gridPos": {
-        "x": 6,
-        "y": 14,
-        "w": 6,
-        "h": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "cpustat_cpu{object=\"nodes\"}",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "{{host}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "unit": "percentunit"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        }
-      }
-    },
-    {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Память PVE, %",
-      "gridPos": {
-        "x": 12,
-        "y": 14,
-        "w": 6,
-        "h": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
           "expr": "100 * memory_memused{object=\"nodes\"} / memory_memtotal{object=\"nodes\"}",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "{{host}}"
+          "legendFormat": "{",
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "percent",
+          "min": 0,
           "custom": {
+            "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "unit": "percent"
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
         },
         "overrides": []
       },
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
-      "id": 12,
-      "type": "stat",
-      "title": "Корень PVE, занято %",
-      "gridPos": {
-        "x": 18,
-        "y": 14,
-        "w": 6,
-        "h": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "blockstat_per{object=\"nodes\"}",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{host}}",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 80
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name"
-      }
-    },
-    {
-      "id": 13,
-      "type": "table",
-      "title": "Гости PVE (запущены)",
-      "gridPos": {
-        "x": 0,
-        "y": 19,
-        "w": 24,
-        "h": 7
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "system_uptime{object=~\"qemu|lxc\"} > 0",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{nodename}} {{object}}",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "showHeader": true,
-        "sortBy": [
-          {
-            "displayName": "Value",
-            "desc": true
-          }
-        ]
-      },
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "job": true,
-              "instance": true
-            },
-            "renameByName": {
-              "host": "гость",
-              "nodename": "узел",
-              "vmid": "ID",
-              "object": "тип",
-              "Value": "аптайм, с"
-            }
-          }
-        }
-      ],
-      "description": "Аптайм > 0 = гость работает. Stopped-гости в набор не попадают."
-    },
-    {
-      "id": 14,
-      "type": "row",
-      "title": "ZFS (пул tank на SKLD00)",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 26,
-        "w": 24,
-        "h": 1
-      }
-    },
-    {
-      "id": 15,
+      "id": 8,
       "type": "timeseries",
-      "title": "ARC: размер и потолок",
-      "gridPos": {
-        "x": 0,
-        "y": 27,
-        "w": 10,
-        "h": 6
-      },
+      "title": "Температура дисков",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "description": "Диски SKLD00 по SMART.",
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "node_zfs_arc_size",
           "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "ARC размер"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "node_zfs_arc_c_max",
-          "refId": "B",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "ARC потолок"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "unit": "bytes"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        }
-      }
-    },
-    {
-      "id": 16,
-      "type": "stat",
-      "title": "Пул занят",
-      "gridPos": {
-        "x": 10,
-        "y": 27,
-        "w": 4,
-        "h": 6
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "100 * zfs_pool_allocated_bytes / zfs_pool_size_bytes",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{pool}}",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 80
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name"
-      }
-    },
-    {
-      "id": 17,
-      "type": "stat",
-      "title": "Состояние пула",
-      "gridPos": {
-        "x": 14,
-        "y": 27,
-        "w": 4,
-        "h": 6
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "zfs_pool_health",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{pool}}",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "ONLINE",
-                  "color": "green",
-                  "index": 0
-                },
-                "1": {
-                  "text": "DEGRADED",
-                  "color": "orange",
-                  "index": 1
-                },
-                "2": {
-                  "text": "FAULTED",
-                  "color": "red",
-                  "index": 2
-                }
-              }
-            }
-          ]
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name"
-      }
-    },
-    {
-      "id": 18,
-      "type": "table",
-      "title": "Крупнейшие датасеты",
-      "gridPos": {
-        "x": 18,
-        "y": 27,
-        "w": 6,
-        "h": 6
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "sort_desc(topk(10, zfs_dataset_logical_used_bytes))",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{name}}",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Value"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "sortBy": [
-          {
-            "displayName": "Value",
-            "desc": true
-          }
-        ]
-      }
-    },
-    {
-      "id": 19,
-      "type": "row",
-      "title": "Диски и SMART",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 33,
-        "w": 24,
-        "h": 1
-      }
-    },
-    {
-      "id": 20,
-      "type": "timeseries",
-      "title": "Температура",
-      "gridPos": {
-        "x": 0,
-        "y": 34,
-        "w": 12,
-        "h": 6
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
           "expr": "smartctl_device_temperature{temperature_type=\"current\"}",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "{{device}}"
+          "legendFormat": "{",
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "unit": "celsius",
+          "min": null,
           "custom": {
+            "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "unit": "celsius"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        }
-      }
-    },
-    {
-      "id": 21,
-      "type": "timeseries",
-      "title": "Износ NVMe, %",
-      "gridPos": {
-        "x": 12,
-        "y": 34,
-        "w": 6,
-        "h": 6
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "smartctl_device_percentage_used",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "legendFormat": "{{device}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        }
-      }
-    },
-    {
-      "id": 22,
-      "type": "table",
-      "title": "SMART-статус устройств",
-      "gridPos": {
-        "x": 18,
-        "y": 34,
-        "w": 6,
-        "h": 6
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "smartctl_device_smart_status",
-          "refId": "A",
-          "editorMode": "code",
-          "range": false,
-          "legendFormat": "{{device}}",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto"
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            }
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Value"
-            },
-            "properties": [
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Контейнеры podman",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 4,
+        "h": 8
+      },
+      "description": "Контейнеры на ВМ флота (obshaga, panelka, smotrilnya).",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count(podman_container_info and on(id) (podman_container_state == 2))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "работают"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "wideLayout": true,
+        "text": {}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
               {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "1": {
-                        "text": "PASSED",
-                        "color": "green",
-                        "index": 0
-                      },
-                      "0": {
-                        "text": "FAILED",
-                        "color": "red",
-                        "index": 1
-                      }
-                    }
-                  }
-                ]
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 5
               }
             ]
           }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "sortBy": [
-          {
-            "displayName": "Value",
-            "desc": true
-          }
-        ]
-      },
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "job": true,
-              "instance": true,
-              "host": true
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": 23,
-      "type": "row",
-      "title": "Контейнеры",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 40,
-        "w": 24,
-        "h": 1
+        },
+        "overrides": []
       }
     },
     {
-      "id": 24,
-      "type": "table",
-      "title": "Работающие контейнеры",
-      "gridPos": {
-        "x": 0,
-        "y": 41,
-        "w": 24,
-        "h": 7
-      },
+      "id": 10,
+      "type": "stat",
+      "title": "SMART: PASSED",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
+      "gridPos": {
+        "x": 20,
+        "y": 12,
+        "w": 4,
+        "h": 8
+      },
+      "description": "Состояние дисков SKLD00.",
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "podman_container_info and on(id) (podman_container_state == 2)",
-          "refId": "A",
-          "editorMode": "code",
+          "expr": "count(smartctl_device_smart_status == 1)",
+          "instant": true,
           "range": false,
-          "legendFormat": "{{host}}",
-          "instant": true
+          "legendFormat": "PASSED"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count(smartctl_device_smart_status)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "всего"
         }
       ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "wideLayout": true,
+        "text": {}
+      },
       "fieldConfig": {
         "defaults": {
-          "custom": {
-            "align": "auto"
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
           }
         },
         "overrides": []
-      },
-      "options": {
-        "showHeader": true,
-        "sortBy": [
-          {
-            "displayName": "Value",
-            "desc": true
-          }
-        ]
-      },
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "job": true,
-              "instance": true,
-              "pod_id": true,
-              "id": true,
-              "image_id": true,
-              "pod_name": true
-            },
-            "renameByName": {
-              "name": "контейнер",
-              "image": "образ",
-              "host": "хост",
-              "ports": "порты"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": 25,
-      "type": "row",
-      "title": "Логи",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 48,
-        "w": 24,
-        "h": 1
       }
     },
     {
-      "id": 26,
-      "type": "text",
-      "title": "Где смотреть логи",
-      "gridPos": {
-        "x": 0,
-        "y": 49,
-        "w": 24,
-        "h": 8
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "### Логи — в собственном UI VictoriaLogs\n\nПлагина `victoriametrics-logs-datasource` в образе Grafana нет, поэтому логи открываются в соседней вкладке:\n\n**[Открыть VictoriaLogs UI](http://172.20.50.101:9428/select/vmui)** · [список потоков](http://172.20.50.101:9428/select/vmui/?#/?query=*)\n\n| Узел | Запрос LogsQL |\n| :--- | :--- |\n| Склад (NAS) | `host:SKLD00` |\n| ВМ мониторинга | `host:smotrilnya` |\n| Общага (archvm) | `host:obshaga` |\n| Панелька (archvm) | `host:panelka` |\n\nПолезное: `host:obshaga AND level:ERROR`, `host:SKLD00 AND _msg:cron`, `host:smotrilnya AND job:vmagent`.\nМетки потоков: `host`, `job`, `level`; период выбирается в самом UI (за 24 часа в складе есть все четыре хоста).\n\n*Отклонение от ТЗ: панель логов внутри дашборда не сделана — нет плагина источника; логи доступны по ссылке.*"
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      }
-    },
-    {
-      "id": 27,
-      "type": "row",
-      "title": "Логи (VictoriaLogs)",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 57,
-        "w": 24,
-        "h": 1
-      }
-    },
-    {
-      "id": 28,
+      "id": 11,
       "type": "logs",
       "title": "Логи узлов (LogsQL)",
-      "gridPos": {
-        "x": 0,
-        "y": 58,
-        "w": 24,
-        "h": 12
-      },
       "datasource": {
         "type": "victoriametrics-logs-datasource",
         "uid": "victorialogs"
       },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 10
+      },
       "targets": [
         {
           "refId": "A",
-          "expr": "*",
-          "queryType": "instant",
           "datasource": {
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
-          }
+          },
+          "expr": "*",
+          "queryType": "instant"
         }
       ],
       "options": {
         "showTime": true,
-        "wrapLogMessage": false,
+        "wrapLogMessage": true,
         "sortOrder": "Descending",
         "enableLogDetails": true,
         "dedupStrategy": "none"
@@ -1331,7 +737,27 @@
         "defaults": {},
         "overrides": []
       },
-      "description": "Все потоки за выбранный период. В поле запроса удобно уточнять: host:SHLZ00, host:obshaga event_type:alert, job:vmagent."
+      "description": "Все потоки за выбранный период. Уточнять в поле запроса: host:SHLZ00, host:obshaga event_type:alert, job:vmagent."
     }
-  ]
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "homelab",
+    "обзор"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "HomeLab — сводный обзор",
+  "uid": "homelab-overview",
+  "version": 2,
+  "weekStart": "",
+  "description": "Компактный обзор: узлы, гости, диск, PVE, диски и логи на одном экране."
 }

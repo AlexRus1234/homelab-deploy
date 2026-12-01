@@ -76,6 +76,45 @@
             limit: 5
             target: https://git.yadr00.internal/AlexRus1234/homelab-deploy/actions/runs/{run_number}
 
+# ============================== МОНИТОРИНГ ==============================
+
+- Мониторинг:
+    - Grafana:
+        icon: grafana.png
+        href: https://grafana.smotrilnya.yadr01.internal
+        description: Дашборды — сводный обзор и ВМ мониторинга; вход по SSO
+        siteMonitor: https://grafana.smotrilnya.yadr01.internal/api/health
+    - VictoriaMetrics:
+        icon: chart-line
+        href: http://172.20.50.100:8428/vmui
+        description: Склад метрик (60 дней) — vmui, на том же порту API
+        siteMonitor: http://172.20.50.100:8428/health
+    - VictoriaLogs:
+        icon: scroll-text
+        href: http://172.20.50.101:9428/select/vmui
+        description: Склад логов (60 дней) — журналы узлов и поток EVE от Suricata
+        siteMonitor: http://172.20.50.101:9428/health
+    - Alertmanager:
+        icon: bell
+        href: http://172.20.6.13:10003
+        description: Состояние алертов; получатель — Matrix-комната мониторинга
+        siteMonitor: http://172.20.6.13:10003/-/ready
+    - vmalert:
+        icon: shield-alert
+        href: http://172.20.6.13:10002
+        description: Правила алертинга, перечитываются пушем без рестарта
+        siteMonitor: http://172.20.6.13:10002/health
+    - Gatus:
+        icon: heart-pulse
+        href: https://gatus.alexrus1234.ru
+        description: Сторож вне дома — замечает молчание лабы
+        siteMonitor: https://gatus.alexrus1234.ru/api/v1/endpoints/statuses
+    - ntfy:
+        icon: send
+        href: https://ntfy.alexrus1234.ru
+        description: Push на телефон, когда дома что-то замолчало
+        siteMonitor: https://ntfy.alexrus1234.ru/v1/health
+
 # ============================== ПРИЛОЖЕНИЯ ==============================
 
 - Приложения:

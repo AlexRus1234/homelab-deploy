@@ -43,6 +43,23 @@ else
     echo "Каталог app-configs отсутствует — пропуск шага rsync конфигов."
 fi
 
+# 3.5. Перезапуск служб, чьи файлы конфигурации изменились.
+#      Quadlet перезапускается только при изменении самого .container, поэтому правка
+#      app-configs/<dir> (services.yaml у homepage, config.yaml у memos и т.п.) иначе не
+#      применялась: rsync кладёт новый файл на диск, а контейнер живёт со старым в памяти.
+CHANGED_CFG_DIRS=$(git diff --name-only --diff-filter=AM "$OLD_HASH" "$NEW_HASH" \
+    -- servers/yadr00/obshaga/app-configs/ | awk -F/ 'NF>5 {print $5}' | sort -u)
+for cfg_dir in $CHANGED_CFG_DIRS; do
+    for unit in "$HOME"/.config/containers/systemd/*.container; do
+        [ -f "$unit" ] || continue
+        if grep -q "/opt/appdata/config/$cfg_dir" "$unit"; then
+            cfg_service=$(basename "$unit" .container)
+            echo "Конфиг '$cfg_dir' изменился — перезапуск: $cfg_service"
+            systemctl --user restart "$cfg_service" 2>/dev/null || true
+        fi
+    done
+done
+
 # 4. Перечитываем демоны
 systemctl --user daemon-reload
 

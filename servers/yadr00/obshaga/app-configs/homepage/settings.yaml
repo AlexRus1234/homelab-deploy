@@ -17,6 +17,9 @@ layout:
   Инфраструктура:
     style: row
     columns: 3
+  Мониторинг:
+    style: row
+    columns: 4
   Приложения:
     style: column
     columns: 2
