@@ -34,3 +34,47 @@ groups:
           severity: warning
         annotations:
           summary: "На {{ $labels.instance }} свободно меньше 15% корня"
+
+      # --- ZFS: состояние пула и здоровье дисков ---
+      # zfs_pool_health: 0 = ONLINE, 1 = DEGRADED, 2 = FAULTED, 3 = OFFLINE, 4 = UNAVAIL, 5 = REMOVED.
+      # Проверено на живом складе 01.12: у tank значение 0.
+      - alert: ZfsPoolDegraded
+        expr: zfs_pool_health > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Пул {{ $labels.pool }} не ONLINE (значение {{ $value }})"
+          description: "0 = ONLINE, 1 = DEGRADED, 2 = FAULTED, 3 = OFFLINE, 4 = UNAVAIL, 5 = REMOVED"
+
+      - alert: ZfsPoolReadonly
+        expr: zfs_pool_readonly == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Пул {{ $labels.pool }} перешёл в режим только чтения"
+
+      # Ожидающие переназначения — сектора, которые читаются нестабильно. Ровное ненулевое
+      # значение держится месяцами (sdc: 12), поэтому тревога не мгновенная, а «заметить и посмотреть».
+      - alert: SmartPendingSectors
+        expr: |
+          smartctl_device_attribute{attribute_name="Current_Pending_Sector", attribute_value_type="raw"} > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "На {{ $labels.device }} есть ожидающие переназначения сектора ({{ $value }})"
+          description: "Смотреть smartctl -a /dev/{{ $labels.device }} и журнал пула: zpool status -v"
+
+      # Рывок переназначений: сам счётчик может быть большим и старым (sde: 634 годами),
+      # поэтому важно не значение, а прирост. За 5 дней наблюдения sdc прибавил 2 сектора за 90 минут.
+      - alert: SmartReallocatedGrowing
+        expr: |
+          delta(smartctl_device_attribute{attribute_name="Reallocated_Sector_Ct", attribute_value_type="raw"}[1h]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "На {{ $labels.device }} появились новые переназначенные сектора за час"
+          description: "Счётчик вырос на {{ $value }}. Смотреть smartctl -a /dev/{{ $labels.device }}"
