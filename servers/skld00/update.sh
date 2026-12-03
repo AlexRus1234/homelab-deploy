@@ -434,6 +434,14 @@ else
 fi
 
 metrics_write
+
+# Состояние ZFS (результат scrub и ошибки устройств) — рядом с lxc.prom, в том же textfile-каталоге.
+# Скрипт молчит, если zpool нет (контейнер/ВМ), и не должен ломать ночной прогон.
+ZFS_METRICS="$(dirname "$0")/node/scripts/zfs-scrub-metrics.sh"
+if [ -x "$ZFS_METRICS" ]; then
+    TEXTFILE_DIR="$(dirname "$METRICS")" "$ZFS_METRICS" \
+        || log "ВНИМАНИЕ: метрики ZFS не записались (скрипт zfs-scrub-metrics.sh)"
+fi
 if [ "$FAIL" = 0 ]; then
     log "=== update завершён без ошибок; убрано объектов: $N_DEL"
 else

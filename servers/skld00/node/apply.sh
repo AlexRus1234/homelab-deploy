@@ -101,6 +101,13 @@ done
 if [ "$DRY_RUN" != 1 ]; then
     install -d -m 0755 "$TEXTFILE_DIR" 2>/dev/null \
         || log "ВНИМАНИЕ: не создал $TEXTFILE_DIR (метрики контура пишет update.sh)"
+    # Метрики ZFS (результат scrub, ошибки устройств) снимаем сразу при раскладке конфигов, чтобы
+    # панели не ждали ночного update.sh. Нет zpool (контейнер/ВМ) — скрипт молча выходит.
+    ZFS_METRICS="$NODE_DIR/scripts/zfs-scrub-metrics.sh"
+    if [ -x "$ZFS_METRICS" ]; then
+        TEXTFILE_DIR="$TEXTFILE_DIR" "$ZFS_METRICS" \
+            || log "ВНИМАНИЕ: метрики ZFS не записались (scripts/zfs-scrub-metrics.sh)"
+    fi
 fi
 SEEN=()
 for i in "${!units[@]}"; do
