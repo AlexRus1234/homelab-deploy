@@ -103,9 +103,11 @@ if [ "$DRY_RUN" != 1 ]; then
         || log "ВНИМАНИЕ: не создал $TEXTFILE_DIR (метрики контура пишет update.sh)"
     # Метрики ZFS (результат scrub, ошибки устройств) снимаем сразу при раскладке конфигов, чтобы
     # панели не ждали ночного update.sh. Нет zpool (контейнер/ВМ) — скрипт молча выходит.
+    # Вызов через bash, а не по биту исполнения: в репозитории core.fileMode=false, и режим
+    # 755 при коммите теряется — файл приезжает на узел как 0644.
     ZFS_METRICS="$NODE_DIR/scripts/zfs-scrub-metrics.sh"
-    if [ -x "$ZFS_METRICS" ]; then
-        TEXTFILE_DIR="$TEXTFILE_DIR" "$ZFS_METRICS" \
+    if [ -f "$ZFS_METRICS" ]; then
+        TEXTFILE_DIR="$TEXTFILE_DIR" bash "$ZFS_METRICS" \
             || log "ВНИМАНИЕ: метрики ZFS не записались (scripts/zfs-scrub-metrics.sh)"
     fi
 fi

@@ -438,8 +438,8 @@ metrics_write
 # Состояние ZFS (результат scrub и ошибки устройств) — рядом с lxc.prom, в том же textfile-каталоге.
 # Скрипт молчит, если zpool нет (контейнер/ВМ), и не должен ломать ночной прогон.
 ZFS_METRICS="$(dirname "$0")/node/scripts/zfs-scrub-metrics.sh"
-if [ -x "$ZFS_METRICS" ]; then
-    TEXTFILE_DIR="$(dirname "$METRICS")" "$ZFS_METRICS" \
+if [ -f "$ZFS_METRICS" ]; then          # через bash: бит +x в репозитории не сохраняется
+    TEXTFILE_DIR="$(dirname "$METRICS")" bash "$ZFS_METRICS" \
         || log "ВНИМАНИЕ: метрики ZFS не записались (скрипт zfs-scrub-metrics.sh)"
 fi
 if [ "$FAIL" = 0 ]; then

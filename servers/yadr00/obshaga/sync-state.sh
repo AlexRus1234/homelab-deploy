@@ -21,7 +21,15 @@ fi
 NEW_HASH=$(git rev-parse HEAD)
 
 if git diff --quiet $OLD_HASH $NEW_HASH -- servers/yadr00/obshaga/; then
-    echo "Изменений не найдено. Завершаем работу."
+    # Пустой дифф бывает и тогда, когда предыдущая доставка втянула коммит, но упала на середине:
+    # rsync мог не дойти, и файлы на диске остаются старыми. Догоняем раскладку идемпотентно.
+    # Перезапусков здесь нет — они делаются только на реальном диффе.
+    echo "Изменений не найдено — догоняю раскладку файлов (без перезапусков)."
+    rsync -rlptD --delete servers/yadr00/obshaga/quadlets/ "$UNIT_DIR"/ 2>/dev/null || true
+    if [ -d servers/yadr00/obshaga/app-configs ]; then
+        rsync -rlptD servers/yadr00/obshaga/app-configs/ /opt/appdata/config/ || true
+    fi
+    systemctl --user daemon-reload 2>/dev/null || true
     podman auto-update
     exit 0
 fi
