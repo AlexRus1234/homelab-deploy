@@ -55,17 +55,18 @@ groups:
         annotations:
           summary: "Пул {{ $labels.pool }} перешёл в режим только чтения"
 
-      # Ожидающие переназначения — сектора, которые читаются нестабильно. Ровное ненулевое
-      # значение держится месяцами (sdc: 12), поэтому тревога не мгновенная, а «заметить и посмотреть».
-      - alert: SmartPendingSectors
+      # Ожидающие переназначения: важно не значение, а появление новых. У sdc висят 12 секторов
+      # месяцами (типичное «stuck pending»: спишутся только при перезаписи этого места), поэтому
+      # правило на «> 0» превращалось в вечный сигнал и его хочется выключить. Смотрим прирост за сутки.
+      - alert: SmartPendingGrowing
         expr: |
-          smartctl_device_attribute{attribute_name="Current_Pending_Sector", attribute_value_type="raw"} > 0
-        for: 30m
+          delta(smartctl_device_attribute{attribute_name="Current_Pending_Sector", attribute_value_type="raw"}[24h]) > 0
+        for: 10m
         labels:
           severity: warning
         annotations:
-          summary: "На {{ $labels.device }} есть ожидающие переназначения сектора ({{ $value }})"
-          description: "Смотреть smartctl -a /dev/{{ $labels.device }} и журнал пула: zpool status -v"
+          summary: "На {{ $labels.device }} появились новые ожидающие сектора за сутки (+{{ $value }})"
+          description: "Смотреть smartctl -a /dev/{{ $labels.device }} и zpool status -v. Постоянное значение без роста — не повод для тревоги, оно видно на дашборде."
 
       # Рывок переназначений: сам счётчик может быть большим и старым (sde: 634 годами),
       # поэтому важно не значение, а прирост. За 5 дней наблюдения sdc прибавил 2 сектора за 90 минут.
