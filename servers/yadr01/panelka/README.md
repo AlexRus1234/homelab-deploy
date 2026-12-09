@@ -97,8 +97,17 @@ ping -c1 -W2 172.21.6.100                                      # путь до �
 
 Со склада: `up{host="panelka"}` = `job=node` и `job=podman`; логи — `host:"panelka"` в VictoriaLogs.
 
-Проверено 30.11: `up{node}=1`, `up{podman}=1`, `podman_container_info` — 2 контейнера (nora,
-khrazhevnik), журнал идёт с `host="panelka"`, p2p до склада 1.1 мс.
+Проверено 30.11 и 09.12: `up{node}=1`, `up{podman}=1`, `podman_container_info` — 4 контейнера
+(nora, khrazhevnik, rustdesk-hbbs, rustdesk-hbbr), журнал идёт с `host="panelka"`, p2p до склада 1.1 мс.
+
+## Журнал
+
+**2026-12-09 — заведён RustDesk-сервер** (`03-rustdesk-hbbs`, `04-rustdesk-hbbr`, апстримный образ через
+NORA). Чем доказано: `ss -ltnup` на ВМ показывает `:10015`, `:10016` tcp+udp, `:10017`; в логах
+`Listening on tcp/udp :10016` и `relay-servers=["172.20.6.9:10017"]`; с соседней ВМ TCP-порты
+открываются, UDP `10016` отвечает. Грабли прохода: `User=` в квадлете ломает создание базы, порты
+нельзя брать «свободные по одному» — тройка обязана быть последовательной и не пересекаться с
+опубликованными портами соседних сервисов.
 
 ## Грабли
 

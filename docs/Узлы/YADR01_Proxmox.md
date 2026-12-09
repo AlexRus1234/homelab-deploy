@@ -41,7 +41,7 @@
 | bridge-matrix | LXC (CT 104) | `172.20.6.6` | Мост Matrix↔Telegram (`mautrix-telegram`, Go): appservice `:29317` ([16 — мост в Telegram](../Настройка/16_Matrix_мост_Telegram.md)) |
 | sftpgo | LXC (CT 106) | `172.20.6.8` + `172.21.6.251` (eth1, `vmbr1`) | Файловое облако ([14 — SFTPGo](../Настройка/14_SFTPGo_облако.md)) |
 | `gitrunner` | ВМ (VM 105) | `172.20.6.7` | Forgejo Runner — CI/CD (rootless Podman), см. [09 — Forgejo](../Настройка/09_Forgejo_Git_CI.md) |
-| `panelka` | ВМ | `172.20.6.9` + `172.21.6.230` (`vmbr1`) | NORA, Khrazhevnik — GitOps |
+| `panelka` | ВМ | `172.20.6.9` + `172.21.6.230` (`vmbr1`) | NORA, Khrazhevnik, RustDesk (hbbs/hbbr) — GitOps |
 
 ---
 

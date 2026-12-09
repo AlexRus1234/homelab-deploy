@@ -180,11 +180,13 @@ homelab-deploy/
     │           └── node/                # агенты наблюдаемости: экспортёры, vmagent, vector
     │
     ├── yadr01/
-    │   ├── panelka/
+    │   ├── panelka/                # кеш-прокси и зеркала + RustDesk-сервер
     │   │   ├── sync-state.sh
     │   │   ├── quadlets/
     │   │   │   ├── 01-nora.container
-    │   │   │   └── 02-khrazhevnik.container
+    │   │   │   ├── 02-khrazhevnik.container
+    │   │   │   ├── 03-rustdesk-hbbs.container
+    │   │   │   └── 04-rustdesk-hbbr.container
     │   │   └── app-configs/
     │   │       ├── nora/
     │   │       │   └── nora.env.example
