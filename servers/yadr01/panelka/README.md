@@ -11,14 +11,15 @@
 | `10001` | `01-nora` | NORA — артефакт-реестр/pull-through кэш (`:4000` внутри), хранилище в RustFS `nora-storage` по p2p | `build/nora:latest` |
 | `10002` | `02-khrazhevnik` | Хражевник — репозитории и кеш-прокси (`:29202` внутри) | `alexrus1234/khrazhevnik:latest` |
 | `10003` | `02-khrazhevnik` | Админка Хражевника (`:30202` внутри) | тот же образ |
-| `21115` | `03-rustdesk-hbbs` | RustDesk ID/rendezvous (`hbbs`), NAT-тест | `nora.panelka.yadr01.internal/rustdesk/rustdesk-server:latest` |
-| `21116` tcp+udp | `03-rustdesk-hbbs` | RustDesk: регистрация ID, hole punching | тот же образ |
-| `21117` | `04-rustdesk-hbbr` | RustDesk: релей (`hbbr`) | тот же образ |
+| `10015` | `03-rustdesk-hbbs` | RustDesk ID/rendezvous (`hbbs`), NAT-тест (порт−1) | `nora.panelka.yadr01.internal/rustdesk/rustdesk-server:latest` |
+| `10016` tcp+udp | `03-rustdesk-hbbs` | RustDesk: регистрация ID, hole punching (`-p 10016`) | тот же образ |
+| `10017` | `04-rustdesk-hbbr` | RustDesk: релей (`hbbr -p 10017`) | тот же образ |
 
-**Порты RustDesk — единственное исключение из правила «10000+»:** номера стандартные, потому что поле
-`ID Server` в клиенте порт не принимает. Образ — **апстримный** (`rustdesk/rustdesk-server`), своей сборки
-нет: его отдаёт pull-through кеш NORA, `AutoUpdate=registry` работает по тегу `latest`.
-`21118/21119` (WebSocket для веб-клиента) не публикуются — веб-клиент не используется.
+**Порты — из общего ряда ВМ (10000+), тройка обязана быть последовательной:** клиент выводит соседние
+порты из значения в поле `ID Server` (HTTP API = порт−2, NAT-тест = порт−1), а адрес релея получает из
+`hbbs -r`. Поэтому в клиенте пишется `172.20.6.9:10016` — порт в этом поле принимается. Образ —
+**апстримный** (`rustdesk/rustdesk-server`), своей сборки нет: его отдаёт pull-through кеш NORA,
+`AutoUpdate=registry` работает по тегу `latest`. `10018/10019` (WebSocket для веб-клиента) не публикуются.
 
 Состояние: `/opt/appdata/db/nora`, `/opt/appdata/db/khrazhevnik/spool`, `/opt/appdata/db/rustdesk` (ключи + sqlite, диск Data, `noatime`).
 Секреты — `/opt/appdata/config/{nora,khrazhevnik}/*.env` (gitignored).
@@ -38,13 +39,13 @@
 ## RustDesk: сервер ID и релей (`03-rustdesk-hbbs`, `04-rustdesk-hbbr`)
 
 Роль: `hbbs` — регистрация ID и hole punching, `hbbr` — релей. Доступ строго из LAN и через VPN
-(`labhome`): на `SHLZ00` DNAT под эти порты нет, `21118/21119` не публикуются. В веб-клиенте RustDesk
+(`labhome`): на `SHLZ00` DNAT под эти порты нет, `10018/10019` не публикуются. В веб-клиенте RustDesk
 нужды нет, поэтому WebSocket-порты закрыты.
 
 | Что | Значение |
 | :--- | :--- |
-| ID Server (клиент) | `172.20.6.9` — raw TCP, через Caddy не ходит; зона `*.internal` для этого поля не годится |
-| Relay (клиент) | пусто — адрес приходит от `hbbs -r 172.20.6.9:21117` |
+| ID Server (клиент) | `172.20.6.9:10016` — raw TCP, через Caddy не ходит; зона `*.internal` для этого поля не годится (она ведёт на Caddy) |
+| Relay (клиент) | пусто — адрес приходит от `hbbs -r 172.20.6.9:10017` |
 | Key (клиент) | `/opt/appdata/db/rustdesk/id_ed25519.pub` (одна строка base64) |
 | API Server (клиент) | пусто — это только RustDesk Server **Pro** |
 | Состояние | `/opt/appdata/db/rustdesk`: `id_ed25519`, `id_ed25519.pub`, `db_v2.sqlite3` |
@@ -60,11 +61,11 @@ install -d -o app-runner -g app-runner -m 0750 /opt/appdata/db/rustdesk
 
 ```sh
 systemctl --user is-active 03-rustdesk-hbbs 04-rustdesk-hbbr
-ss -ltnup | grep -E ':(21115|21116|21117)'
-nc -zv 172.20.6.9 21116 && nc -zuv 172.20.6.9 21116 && nc -zv 172.20.6.9 21117
+ss -ltnup | grep -E ':(10015|10016|10017)'
+nc -zv 172.20.6.9 10016 && nc -zuv 172.20.6.9 10016 && nc -zv 172.20.6.9 10017
 ```
 
-Доступность снаружи проверяется пробами `probe-tcp` (`172.20.6.9:21116`, `:21117`) из
+Доступность снаружи проверяется пробами `probe-tcp` (`172.20.6.9:10016`, `:10017`) из
 `servers/yadr01/smotrilnya/app-configs/vmagent/scrape.yml` — HTTP-health у сервера нет.
 
 ## Агенты наблюдаемости

@@ -86,8 +86,8 @@ scrape_configs:
       module: [tcp_connect]
     static_configs:
       - targets:
-          - 172.20.6.9:21116
-          - 172.20.6.9:21117
+          - 172.20.6.9:10016
+          - 172.20.6.9:10017
         labels: {host: "smotrilnya"}
     relabel_configs:
       - source_labels: [__address__]
