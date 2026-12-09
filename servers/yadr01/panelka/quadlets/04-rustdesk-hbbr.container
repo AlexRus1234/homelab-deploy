@@ -1,0 +1,24 @@
+[Unit]
+Description=RustDesk relay server (hbbr)
+After=network-online.target
+
+[Container]
+Image=nora.panelka.yadr01.internal/rustdesk/rustdesk-server:latest
+AutoUpdate=registry
+
+# Релею ключ не нужен: в OSS пустой KEY осознанно отключает валидацию релея,
+# ключ клиента проверяет hbbs. Включим строгость — смонтировать /opt/appdata/db/rustdesk
+# в /root и подать KEY=<то же значение>.
+Exec=hbbr
+Environment=RUST_LOG=info
+
+# 21117 — релей, этот адрес раздаётся клиентам через hbbs -r.
+PublishPort=21117:21117
+# 21119 (WebSocket, веб-клиент) намеренно не публикуется.
+
+[Service]
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

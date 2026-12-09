@@ -2,7 +2,7 @@
 
 **Адрес LAN:** `172.20.6.9/16` · **Плечо p2p:** `172.21.6.230/24` (vmbr1) · **Гипервизор:** `yadr01`
 **ОС:** Arch Linux (клонируется из шаблона, спецификация — [`02_спецификация_вм.md`](../../docs/Инфраструктура/02_спецификация_вм.md))
-**Роль:** NORA (pull-through кэш для npm/go/OCI) и Хражевник (кеш-прокси и зеркало linux-репозиториев) + агенты наблюдаемости
+**Роль:** NORA (pull-through кэш для npm/go/OCI), Хражевник (кеш-прокси и зеркало linux-репозиториев), RustDesk-сервер (ID/релей) + агенты наблюдаемости
 
 ## Что запущено
 
@@ -11,8 +11,16 @@
 | `10001` | `01-nora` | NORA — артефакт-реестр/pull-through кэш (`:4000` внутри), хранилище в RustFS `nora-storage` по p2p | `build/nora:latest` |
 | `10002` | `02-khrazhevnik` | Хражевник — репозитории и кеш-прокси (`:29202` внутри) | `alexrus1234/khrazhevnik:latest` |
 | `10003` | `02-khrazhevnik` | Админка Хражевника (`:30202` внутри) | тот же образ |
+| `21115` | `03-rustdesk-hbbs` | RustDesk ID/rendezvous (`hbbs`), NAT-тест | `nora.panelka.yadr01.internal/rustdesk/rustdesk-server:latest` |
+| `21116` tcp+udp | `03-rustdesk-hbbs` | RustDesk: регистрация ID, hole punching | тот же образ |
+| `21117` | `04-rustdesk-hbbr` | RustDesk: релей (`hbbr`) | тот же образ |
 
-Состояние: `/opt/appdata/db/nora`, `/opt/appdata/db/khrazhevnik/spool` (диск Data, `noatime`).
+**Порты RustDesk — единственное исключение из правила «10000+»:** номера стандартные, потому что поле
+`ID Server` в клиенте порт не принимает. Образ — **апстримный** (`rustdesk/rustdesk-server`), своей сборки
+нет: его отдаёт pull-through кеш NORA, `AutoUpdate=registry` работает по тегу `latest`.
+`21118/21119` (WebSocket для веб-клиента) не публикуются — веб-клиент не используется.
+
+Состояние: `/opt/appdata/db/nora`, `/opt/appdata/db/khrazhevnik/spool`, `/opt/appdata/db/rustdesk` (ключи + sqlite, диск Data, `noatime`).
 Секреты — `/opt/appdata/config/{nora,khrazhevnik}/*.env` (gitignored).
 
 **Важно:** в юните Хражевника два `PublishPort`, поэтому метка `port-10002` обязательна — Pomen
@@ -22,10 +30,42 @@
 
 | Часть | Механизм | Что именно |
 | :--- | :--- | :--- |
-| Контейнеры (`quadlets/`) | **Pull по пушу**: Forgejo → `webhook-loc:9000/hooks/sync-panelka` → `sync-state.sh` → `rsync --delete` quadlets → `daemon-reload` → старт `*.network` → `podman auto-update` → точечный restart изменённых `.container` | nora, khrazhevnik |
+| Контейнеры (`quadlets/`) | **Pull по пушу**: Forgejo → `webhook-loc:9000/hooks/sync-panelka` → `sync-state.sh` → `rsync --delete` quadlets → `daemon-reload` → старт `*.network` → `podman auto-update` → точечный restart изменённых `.container` | nora, khrazhevnik, rustdesk-hbbs, rustdesk-hbbr |
 | Конфиги приложений (`app-configs/{nora,khrazhevnik}/`) | тот же push, `rsync` **без** `--delete` в `/opt/appdata/config/` | `*.env.example` (реальные `.env` живут на ВМ) |
 | Агенты наблюдаемости (`app-configs/node/`) | **руками** (root: пакеты и `/etc`), раскладка и приёмка — [`app-configs/node/README.md`](app-configs/node/README.md) | `node_exporter-loc`, `prometheus-podman-exporter-loc`, `vector-loc`, `vmagent-loc` |
 | Секреты | руками, gitignored | `nora.env`, `khrazhevnik.env`; секрет хука — `~app-runner/.config/webhook-loc/hooks.yaml` |
+
+## RustDesk: сервер ID и релей (`03-rustdesk-hbbs`, `04-rustdesk-hbbr`)
+
+Роль: `hbbs` — регистрация ID и hole punching, `hbbr` — релей. Доступ строго из LAN и через VPN
+(`labhome`): на `SHLZ00` DNAT под эти порты нет, `21118/21119` не публикуются. В веб-клиенте RustDesk
+нужды нет, поэтому WebSocket-порты закрыты.
+
+| Что | Значение |
+| :--- | :--- |
+| ID Server (клиент) | `172.20.6.9` — raw TCP, через Caddy не ходит; зона `*.internal` для этого поля не годится |
+| Relay (клиент) | пусто — адрес приходит от `hbbs -r 172.20.6.9:21117` |
+| Key (клиент) | `/opt/appdata/db/rustdesk/id_ed25519.pub` (одна строка base64) |
+| API Server (клиент) | пусто — это только RustDesk Server **Pro** |
+| Состояние | `/opt/appdata/db/rustdesk`: `id_ed25519`, `id_ed25519.pub`, `db_v2.sqlite3` |
+
+Каталог состояния создаётся **до** первого старта, владельцем `app-runner` (образ работает от root,
+rootless-podman мапит его на него же):
+
+```sh
+install -d -o app-runner -g app-runner -m 0750 /opt/appdata/db/rustdesk
+```
+
+Приёмка:
+
+```sh
+systemctl --user is-active 03-rustdesk-hbbs 04-rustdesk-hbbr
+ss -ltnup | grep -E ':(21115|21116|21117)'
+nc -zv 172.20.6.9 21116 && nc -zuv 172.20.6.9 21116 && nc -zv 172.20.6.9 21117
+```
+
+Доступность снаружи проверяется пробами `probe-tcp` (`172.20.6.9:21116`, `:21117`) из
+`servers/yadr01/smotrilnya/app-configs/vmagent/scrape.yml` — HTTP-health у сервера нет.
 
 ## Агенты наблюдаемости
 
@@ -65,5 +105,14 @@ khrazhevnik), журнал идёт с `host="panelka"`, p2p до склада 1
   (`remoteWrite.maxDiskUsagePerURL=512MB`) и досылает после восстановления; на графиках будет разрыв.
 - **`pacman -Ss` с несколькими именами** даёт пустой вывод (поиск по «И»).
 - **`podman ps` под `alexrus1234` пуст** — контейнеры принадлежат `app-runner`.
+- **`User=` в квадлете RustDesk не задавать.** Образ пишет состояние в `/root` (свой WORKDIR) и рассчитан
+  на root внутри контейнера: rootless-podman мапит этот root на `app-runner`, и файлы в томе получаются
+  его. При `--user <uid>` база не создаётся — `unable to open database file` (проверено на копии образа).
+- **Автообновление RustDesk идёт через кеш.** `AutoUpdate=registry` увидит новую версию, только если NORA
+  перепроверяет upstream-манифест при запросе; если отдаёт закешированный — обновление не приедет, пока
+  кеш в NORA не сброшен.
+- **Образ RustDesk апстримный** (`WORKDIR /root`, `USER` не задан): если новая версия сменит рабочий
+  каталог или пользователя, том `/root` и маппинг rootless перестанут совпадать — после обновления
+  проверять `podman inspect` (WorkingDir) и наличие `id_ed25519` в томе.
 - **Экспортёр контейнеров** собран с libpod v6: при мажорном обновлении podman его пересобирают,
   иначе он читает хранилище кодом чужой мажорной версии.
